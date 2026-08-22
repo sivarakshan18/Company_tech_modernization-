@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const [, , url, out] = process.argv;
+const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1200, height: 760 }, deviceScaleFactor: 2 });
+const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.waitForFunction('window.__ready === true', { timeout: 60000 }).catch(() => {});
+await page.waitForTimeout(1500);
+const info = await page.evaluate(() => ({ info: window.__info, error: window.__error }));
+console.log(JSON.stringify(info));
+await page.screenshot({ path: out });
+if (errs.length) console.log('ERRORS:', errs.slice(0, 8).join(' | '));
+await browser.close();

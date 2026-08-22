@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "ogImage": "https://media.sketchfab.com/models/d5efee1fedff4dfab4a89357b7bacb61/thumbnails/d19094c637004b8ea96fb454ea0dc2fe/1e9f59b9dbe742718cede67fd2c73dd6.jpeg",
+    "title": "Airport Check In Desk - Download Free 3D model by assetfactory",
+    "desc": "Low poly airport checkin desk part of the full airport pack here - Airport Check In Desk - Download Free 3D model by assetfactory"
+  },
+  "assets": [
+    {
+      "url": "https://media.sketchfab.com/models/172705b0b61f475cada30b4eb5dfc69b/thumbnails/ba801ca130c745788354e0d08bc7af51/5198c8dfa78e4c198960e3aa71f5c1d5.jpeg",
+      "local": "assets/img-000.jpg",
+      "bytes": 10809
+    },
+    {
+      "url": "https://media.sketchfab.com/models/d5efee1fedff4dfab4a89357b7bacb61/fallbacks/9f5fac849c2b46c79054117666e6a8f4/a9b2c89ad438454da2d28b4b86de1ee0.jpeg",
+      "local": "assets/img-001.jpg",
+      "bytes": 526371
+    }
+  ]
+}

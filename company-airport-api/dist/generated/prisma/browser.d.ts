@@ -1,0 +1,14 @@
+import * as Prisma from './internal/prismaNamespaceBrowser.js';
+export { Prisma };
+export * as $Enums from './enums.js';
+export * from './enums.js';
+export type Employee = Prisma.EmployeeModel;
+export type BusinessCapability = Prisma.BusinessCapabilityModel;
+export type Project = Prisma.ProjectModel;
+export type ProjectStatusHistory = Prisma.ProjectStatusHistoryModel;
+export type Technology = Prisma.TechnologyModel;
+export type TechnologyRecommendation = Prisma.TechnologyRecommendationModel;
+export type ProjectTechnology = Prisma.ProjectTechnologyModel;
+export type ProjectEmployee = Prisma.ProjectEmployeeModel;
+export type MetricDefinition = Prisma.MetricDefinitionModel;
+export type MetricValue = Prisma.MetricValueModel;
