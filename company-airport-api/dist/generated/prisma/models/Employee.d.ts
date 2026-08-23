@@ -51,7 +51,6 @@ export type EmployeeCountAggregateOutputType = {
     department: number;
     team: number;
     role: number;
-    skills: number;
     experienceYears: number;
     isAvailableForAssignment: number;
     deletedAt: number;
@@ -101,7 +100,6 @@ export type EmployeeCountAggregateInputType = {
     department?: true;
     team?: true;
     role?: true;
-    skills?: true;
     experienceYears?: true;
     isAvailableForAssignment?: true;
     deletedAt?: true;
@@ -145,7 +143,6 @@ export type EmployeeGroupByOutputType = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills: string[];
     experienceYears: number;
     isAvailableForAssignment: boolean;
     deletedAt: Date | null;
@@ -171,15 +168,16 @@ export type EmployeeWhereInput = {
     department?: Prisma.EnumDepartmentFilter<"Employee"> | $Enums.Department;
     team?: Prisma.StringFilter<"Employee"> | string;
     role?: Prisma.StringFilter<"Employee"> | string;
-    skills?: Prisma.StringNullableListFilter<"Employee">;
     experienceYears?: Prisma.IntFilter<"Employee"> | number;
     isAvailableForAssignment?: Prisma.BoolFilter<"Employee"> | boolean;
     deletedAt?: Prisma.DateTimeNullableFilter<"Employee"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"Employee"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"Employee"> | Date | string;
+    skills?: Prisma.EmployeeSkillListRelationFilter;
     projectAssignments?: Prisma.ProjectEmployeeListRelationFilter;
     managedProjects?: Prisma.ProjectListRelationFilter;
     statusChangesMade?: Prisma.ProjectStatusHistoryListRelationFilter;
+    ownedFeatures?: Prisma.FeatureListRelationFilter;
 };
 export type EmployeeOrderByWithRelationInput = {
     id?: Prisma.SortOrder;
@@ -189,15 +187,16 @@ export type EmployeeOrderByWithRelationInput = {
     department?: Prisma.SortOrder;
     team?: Prisma.SortOrder;
     role?: Prisma.SortOrder;
-    skills?: Prisma.SortOrder;
     experienceYears?: Prisma.SortOrder;
     isAvailableForAssignment?: Prisma.SortOrder;
     deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
+    skills?: Prisma.EmployeeSkillOrderByRelationAggregateInput;
     projectAssignments?: Prisma.ProjectEmployeeOrderByRelationAggregateInput;
     managedProjects?: Prisma.ProjectOrderByRelationAggregateInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryOrderByRelationAggregateInput;
+    ownedFeatures?: Prisma.FeatureOrderByRelationAggregateInput;
 };
 export type EmployeeWhereUniqueInput = Prisma.AtLeast<{
     id?: string;
@@ -210,15 +209,16 @@ export type EmployeeWhereUniqueInput = Prisma.AtLeast<{
     department?: Prisma.EnumDepartmentFilter<"Employee"> | $Enums.Department;
     team?: Prisma.StringFilter<"Employee"> | string;
     role?: Prisma.StringFilter<"Employee"> | string;
-    skills?: Prisma.StringNullableListFilter<"Employee">;
     experienceYears?: Prisma.IntFilter<"Employee"> | number;
     isAvailableForAssignment?: Prisma.BoolFilter<"Employee"> | boolean;
     deletedAt?: Prisma.DateTimeNullableFilter<"Employee"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"Employee"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"Employee"> | Date | string;
+    skills?: Prisma.EmployeeSkillListRelationFilter;
     projectAssignments?: Prisma.ProjectEmployeeListRelationFilter;
     managedProjects?: Prisma.ProjectListRelationFilter;
     statusChangesMade?: Prisma.ProjectStatusHistoryListRelationFilter;
+    ownedFeatures?: Prisma.FeatureListRelationFilter;
 }, "id" | "email">;
 export type EmployeeOrderByWithAggregationInput = {
     id?: Prisma.SortOrder;
@@ -228,7 +228,6 @@ export type EmployeeOrderByWithAggregationInput = {
     department?: Prisma.SortOrder;
     team?: Prisma.SortOrder;
     role?: Prisma.SortOrder;
-    skills?: Prisma.SortOrder;
     experienceYears?: Prisma.SortOrder;
     isAvailableForAssignment?: Prisma.SortOrder;
     deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -251,7 +250,6 @@ export type EmployeeScalarWhereWithAggregatesInput = {
     department?: Prisma.EnumDepartmentWithAggregatesFilter<"Employee"> | $Enums.Department;
     team?: Prisma.StringWithAggregatesFilter<"Employee"> | string;
     role?: Prisma.StringWithAggregatesFilter<"Employee"> | string;
-    skills?: Prisma.StringNullableListFilter<"Employee">;
     experienceYears?: Prisma.IntWithAggregatesFilter<"Employee"> | number;
     isAvailableForAssignment?: Prisma.BoolWithAggregatesFilter<"Employee"> | boolean;
     deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Employee"> | Date | string | null;
@@ -266,15 +264,16 @@ export type EmployeeCreateInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillCreateNestedManyWithoutEmployeeInput;
     projectAssignments?: Prisma.ProjectEmployeeCreateNestedManyWithoutEmployeeInput;
     managedProjects?: Prisma.ProjectCreateNestedManyWithoutProjectManagerInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeUncheckedCreateInput = {
     id?: string;
@@ -284,15 +283,16 @@ export type EmployeeUncheckedCreateInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedCreateNestedManyWithoutEmployeeInput;
     projectAssignments?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutEmployeeInput;
     managedProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutProjectManagerInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureUncheckedCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeUpdateInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -302,15 +302,16 @@ export type EmployeeUpdateInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUpdateManyWithoutEmployeeNestedInput;
     projectAssignments?: Prisma.ProjectEmployeeUpdateManyWithoutEmployeeNestedInput;
     managedProjects?: Prisma.ProjectUpdateManyWithoutProjectManagerNestedInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeUncheckedUpdateInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -320,15 +321,16 @@ export type EmployeeUncheckedUpdateInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedUpdateManyWithoutEmployeeNestedInput;
     projectAssignments?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutEmployeeNestedInput;
     managedProjects?: Prisma.ProjectUncheckedUpdateManyWithoutProjectManagerNestedInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUncheckedUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeCreateManyInput = {
     id?: string;
@@ -338,7 +340,6 @@ export type EmployeeCreateManyInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
@@ -353,7 +354,6 @@ export type EmployeeUpdateManyMutationInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -368,19 +368,11 @@ export type EmployeeUncheckedUpdateManyInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-};
-export type StringNullableListFilter<$PrismaModel = never> = {
-    equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null;
-    has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null;
-    hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
-    hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
-    isEmpty?: boolean;
 };
 export type EmployeeCountOrderByAggregateInput = {
     id?: Prisma.SortOrder;
@@ -390,7 +382,6 @@ export type EmployeeCountOrderByAggregateInput = {
     department?: Prisma.SortOrder;
     team?: Prisma.SortOrder;
     role?: Prisma.SortOrder;
-    skills?: Prisma.SortOrder;
     experienceYears?: Prisma.SortOrder;
     isAvailableForAssignment?: Prisma.SortOrder;
     deletedAt?: Prisma.SortOrder;
@@ -431,16 +422,13 @@ export type EmployeeMinOrderByAggregateInput = {
 export type EmployeeSumOrderByAggregateInput = {
     experienceYears?: Prisma.SortOrder;
 };
-export type EmployeeNullableScalarRelationFilter = {
-    is?: Prisma.EmployeeWhereInput | null;
-    isNot?: Prisma.EmployeeWhereInput | null;
-};
 export type EmployeeScalarRelationFilter = {
     is?: Prisma.EmployeeWhereInput;
     isNot?: Prisma.EmployeeWhereInput;
 };
-export type EmployeeCreateskillsInput = {
-    set: string[];
+export type EmployeeNullableScalarRelationFilter = {
+    is?: Prisma.EmployeeWhereInput | null;
+    isNot?: Prisma.EmployeeWhereInput | null;
 };
 export type StringFieldUpdateOperationsInput = {
     set?: string;
@@ -450,10 +438,6 @@ export type NullableStringFieldUpdateOperationsInput = {
 };
 export type EnumDepartmentFieldUpdateOperationsInput = {
     set?: $Enums.Department;
-};
-export type EmployeeUpdateskillsInput = {
-    set?: string[];
-    push?: string | string[];
 };
 export type IntFieldUpdateOperationsInput = {
     set?: number;
@@ -470,6 +454,18 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
 };
 export type DateTimeFieldUpdateOperationsInput = {
     set?: Date | string;
+};
+export type EmployeeCreateNestedOneWithoutSkillsInput = {
+    create?: Prisma.XOR<Prisma.EmployeeCreateWithoutSkillsInput, Prisma.EmployeeUncheckedCreateWithoutSkillsInput>;
+    connectOrCreate?: Prisma.EmployeeCreateOrConnectWithoutSkillsInput;
+    connect?: Prisma.EmployeeWhereUniqueInput;
+};
+export type EmployeeUpdateOneRequiredWithoutSkillsNestedInput = {
+    create?: Prisma.XOR<Prisma.EmployeeCreateWithoutSkillsInput, Prisma.EmployeeUncheckedCreateWithoutSkillsInput>;
+    connectOrCreate?: Prisma.EmployeeCreateOrConnectWithoutSkillsInput;
+    upsert?: Prisma.EmployeeUpsertWithoutSkillsInput;
+    connect?: Prisma.EmployeeWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.EmployeeUpdateToOneWithWhereWithoutSkillsInput, Prisma.EmployeeUpdateWithoutSkillsInput>, Prisma.EmployeeUncheckedUpdateWithoutSkillsInput>;
 };
 export type EmployeeCreateNestedOneWithoutManagedProjectsInput = {
     create?: Prisma.XOR<Prisma.EmployeeCreateWithoutManagedProjectsInput, Prisma.EmployeeUncheckedCreateWithoutManagedProjectsInput>;
@@ -499,6 +495,20 @@ export type EmployeeUpdateOneWithoutStatusChangesMadeNestedInput = {
     connect?: Prisma.EmployeeWhereUniqueInput;
     update?: Prisma.XOR<Prisma.XOR<Prisma.EmployeeUpdateToOneWithWhereWithoutStatusChangesMadeInput, Prisma.EmployeeUpdateWithoutStatusChangesMadeInput>, Prisma.EmployeeUncheckedUpdateWithoutStatusChangesMadeInput>;
 };
+export type EmployeeCreateNestedOneWithoutOwnedFeaturesInput = {
+    create?: Prisma.XOR<Prisma.EmployeeCreateWithoutOwnedFeaturesInput, Prisma.EmployeeUncheckedCreateWithoutOwnedFeaturesInput>;
+    connectOrCreate?: Prisma.EmployeeCreateOrConnectWithoutOwnedFeaturesInput;
+    connect?: Prisma.EmployeeWhereUniqueInput;
+};
+export type EmployeeUpdateOneWithoutOwnedFeaturesNestedInput = {
+    create?: Prisma.XOR<Prisma.EmployeeCreateWithoutOwnedFeaturesInput, Prisma.EmployeeUncheckedCreateWithoutOwnedFeaturesInput>;
+    connectOrCreate?: Prisma.EmployeeCreateOrConnectWithoutOwnedFeaturesInput;
+    upsert?: Prisma.EmployeeUpsertWithoutOwnedFeaturesInput;
+    disconnect?: Prisma.EmployeeWhereInput | boolean;
+    delete?: Prisma.EmployeeWhereInput | boolean;
+    connect?: Prisma.EmployeeWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.EmployeeUpdateToOneWithWhereWithoutOwnedFeaturesInput, Prisma.EmployeeUpdateWithoutOwnedFeaturesInput>, Prisma.EmployeeUncheckedUpdateWithoutOwnedFeaturesInput>;
+};
 export type EmployeeCreateNestedOneWithoutProjectAssignmentsInput = {
     create?: Prisma.XOR<Prisma.EmployeeCreateWithoutProjectAssignmentsInput, Prisma.EmployeeUncheckedCreateWithoutProjectAssignmentsInput>;
     connectOrCreate?: Prisma.EmployeeCreateOrConnectWithoutProjectAssignmentsInput;
@@ -511,6 +521,91 @@ export type EmployeeUpdateOneRequiredWithoutProjectAssignmentsNestedInput = {
     connect?: Prisma.EmployeeWhereUniqueInput;
     update?: Prisma.XOR<Prisma.XOR<Prisma.EmployeeUpdateToOneWithWhereWithoutProjectAssignmentsInput, Prisma.EmployeeUpdateWithoutProjectAssignmentsInput>, Prisma.EmployeeUncheckedUpdateWithoutProjectAssignmentsInput>;
 };
+export type EmployeeCreateWithoutSkillsInput = {
+    id?: string;
+    name: string;
+    email: string;
+    avatarUrl?: string | null;
+    department: $Enums.Department;
+    team: string;
+    role: string;
+    experienceYears: number;
+    isAvailableForAssignment?: boolean;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    projectAssignments?: Prisma.ProjectEmployeeCreateNestedManyWithoutEmployeeInput;
+    managedProjects?: Prisma.ProjectCreateNestedManyWithoutProjectManagerInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureCreateNestedManyWithoutOwnerEmployeeInput;
+};
+export type EmployeeUncheckedCreateWithoutSkillsInput = {
+    id?: string;
+    name: string;
+    email: string;
+    avatarUrl?: string | null;
+    department: $Enums.Department;
+    team: string;
+    role: string;
+    experienceYears: number;
+    isAvailableForAssignment?: boolean;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    projectAssignments?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutEmployeeInput;
+    managedProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutProjectManagerInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureUncheckedCreateNestedManyWithoutOwnerEmployeeInput;
+};
+export type EmployeeCreateOrConnectWithoutSkillsInput = {
+    where: Prisma.EmployeeWhereUniqueInput;
+    create: Prisma.XOR<Prisma.EmployeeCreateWithoutSkillsInput, Prisma.EmployeeUncheckedCreateWithoutSkillsInput>;
+};
+export type EmployeeUpsertWithoutSkillsInput = {
+    update: Prisma.XOR<Prisma.EmployeeUpdateWithoutSkillsInput, Prisma.EmployeeUncheckedUpdateWithoutSkillsInput>;
+    create: Prisma.XOR<Prisma.EmployeeCreateWithoutSkillsInput, Prisma.EmployeeUncheckedCreateWithoutSkillsInput>;
+    where?: Prisma.EmployeeWhereInput;
+};
+export type EmployeeUpdateToOneWithWhereWithoutSkillsInput = {
+    where?: Prisma.EmployeeWhereInput;
+    data: Prisma.XOR<Prisma.EmployeeUpdateWithoutSkillsInput, Prisma.EmployeeUncheckedUpdateWithoutSkillsInput>;
+};
+export type EmployeeUpdateWithoutSkillsInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    email?: Prisma.StringFieldUpdateOperationsInput | string;
+    avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
+    team?: Prisma.StringFieldUpdateOperationsInput | string;
+    role?: Prisma.StringFieldUpdateOperationsInput | string;
+    experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
+    isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    projectAssignments?: Prisma.ProjectEmployeeUpdateManyWithoutEmployeeNestedInput;
+    managedProjects?: Prisma.ProjectUpdateManyWithoutProjectManagerNestedInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUpdateManyWithoutOwnerEmployeeNestedInput;
+};
+export type EmployeeUncheckedUpdateWithoutSkillsInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    email?: Prisma.StringFieldUpdateOperationsInput | string;
+    avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
+    team?: Prisma.StringFieldUpdateOperationsInput | string;
+    role?: Prisma.StringFieldUpdateOperationsInput | string;
+    experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
+    isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    projectAssignments?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutEmployeeNestedInput;
+    managedProjects?: Prisma.ProjectUncheckedUpdateManyWithoutProjectManagerNestedInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUncheckedUpdateManyWithoutOwnerEmployeeNestedInput;
+};
 export type EmployeeCreateWithoutManagedProjectsInput = {
     id?: string;
     name: string;
@@ -519,14 +614,15 @@ export type EmployeeCreateWithoutManagedProjectsInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillCreateNestedManyWithoutEmployeeInput;
     projectAssignments?: Prisma.ProjectEmployeeCreateNestedManyWithoutEmployeeInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeUncheckedCreateWithoutManagedProjectsInput = {
     id?: string;
@@ -536,14 +632,15 @@ export type EmployeeUncheckedCreateWithoutManagedProjectsInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedCreateNestedManyWithoutEmployeeInput;
     projectAssignments?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutEmployeeInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureUncheckedCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeCreateOrConnectWithoutManagedProjectsInput = {
     where: Prisma.EmployeeWhereUniqueInput;
@@ -566,14 +663,15 @@ export type EmployeeUpdateWithoutManagedProjectsInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUpdateManyWithoutEmployeeNestedInput;
     projectAssignments?: Prisma.ProjectEmployeeUpdateManyWithoutEmployeeNestedInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeUncheckedUpdateWithoutManagedProjectsInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -583,14 +681,15 @@ export type EmployeeUncheckedUpdateWithoutManagedProjectsInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedUpdateManyWithoutEmployeeNestedInput;
     projectAssignments?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutEmployeeNestedInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUncheckedUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeCreateWithoutStatusChangesMadeInput = {
     id?: string;
@@ -600,14 +699,15 @@ export type EmployeeCreateWithoutStatusChangesMadeInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillCreateNestedManyWithoutEmployeeInput;
     projectAssignments?: Prisma.ProjectEmployeeCreateNestedManyWithoutEmployeeInput;
     managedProjects?: Prisma.ProjectCreateNestedManyWithoutProjectManagerInput;
+    ownedFeatures?: Prisma.FeatureCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeUncheckedCreateWithoutStatusChangesMadeInput = {
     id?: string;
@@ -617,14 +717,15 @@ export type EmployeeUncheckedCreateWithoutStatusChangesMadeInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedCreateNestedManyWithoutEmployeeInput;
     projectAssignments?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutEmployeeInput;
     managedProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutProjectManagerInput;
+    ownedFeatures?: Prisma.FeatureUncheckedCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeCreateOrConnectWithoutStatusChangesMadeInput = {
     where: Prisma.EmployeeWhereUniqueInput;
@@ -647,14 +748,15 @@ export type EmployeeUpdateWithoutStatusChangesMadeInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUpdateManyWithoutEmployeeNestedInput;
     projectAssignments?: Prisma.ProjectEmployeeUpdateManyWithoutEmployeeNestedInput;
     managedProjects?: Prisma.ProjectUpdateManyWithoutProjectManagerNestedInput;
+    ownedFeatures?: Prisma.FeatureUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeUncheckedUpdateWithoutStatusChangesMadeInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -664,14 +766,100 @@ export type EmployeeUncheckedUpdateWithoutStatusChangesMadeInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedUpdateManyWithoutEmployeeNestedInput;
     projectAssignments?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutEmployeeNestedInput;
     managedProjects?: Prisma.ProjectUncheckedUpdateManyWithoutProjectManagerNestedInput;
+    ownedFeatures?: Prisma.FeatureUncheckedUpdateManyWithoutOwnerEmployeeNestedInput;
+};
+export type EmployeeCreateWithoutOwnedFeaturesInput = {
+    id?: string;
+    name: string;
+    email: string;
+    avatarUrl?: string | null;
+    department: $Enums.Department;
+    team: string;
+    role: string;
+    experienceYears: number;
+    isAvailableForAssignment?: boolean;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillCreateNestedManyWithoutEmployeeInput;
+    projectAssignments?: Prisma.ProjectEmployeeCreateNestedManyWithoutEmployeeInput;
+    managedProjects?: Prisma.ProjectCreateNestedManyWithoutProjectManagerInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutChangedByInput;
+};
+export type EmployeeUncheckedCreateWithoutOwnedFeaturesInput = {
+    id?: string;
+    name: string;
+    email: string;
+    avatarUrl?: string | null;
+    department: $Enums.Department;
+    team: string;
+    role: string;
+    experienceYears: number;
+    isAvailableForAssignment?: boolean;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedCreateNestedManyWithoutEmployeeInput;
+    projectAssignments?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutEmployeeInput;
+    managedProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutProjectManagerInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutChangedByInput;
+};
+export type EmployeeCreateOrConnectWithoutOwnedFeaturesInput = {
+    where: Prisma.EmployeeWhereUniqueInput;
+    create: Prisma.XOR<Prisma.EmployeeCreateWithoutOwnedFeaturesInput, Prisma.EmployeeUncheckedCreateWithoutOwnedFeaturesInput>;
+};
+export type EmployeeUpsertWithoutOwnedFeaturesInput = {
+    update: Prisma.XOR<Prisma.EmployeeUpdateWithoutOwnedFeaturesInput, Prisma.EmployeeUncheckedUpdateWithoutOwnedFeaturesInput>;
+    create: Prisma.XOR<Prisma.EmployeeCreateWithoutOwnedFeaturesInput, Prisma.EmployeeUncheckedCreateWithoutOwnedFeaturesInput>;
+    where?: Prisma.EmployeeWhereInput;
+};
+export type EmployeeUpdateToOneWithWhereWithoutOwnedFeaturesInput = {
+    where?: Prisma.EmployeeWhereInput;
+    data: Prisma.XOR<Prisma.EmployeeUpdateWithoutOwnedFeaturesInput, Prisma.EmployeeUncheckedUpdateWithoutOwnedFeaturesInput>;
+};
+export type EmployeeUpdateWithoutOwnedFeaturesInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    email?: Prisma.StringFieldUpdateOperationsInput | string;
+    avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
+    team?: Prisma.StringFieldUpdateOperationsInput | string;
+    role?: Prisma.StringFieldUpdateOperationsInput | string;
+    experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
+    isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUpdateManyWithoutEmployeeNestedInput;
+    projectAssignments?: Prisma.ProjectEmployeeUpdateManyWithoutEmployeeNestedInput;
+    managedProjects?: Prisma.ProjectUpdateManyWithoutProjectManagerNestedInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryUpdateManyWithoutChangedByNestedInput;
+};
+export type EmployeeUncheckedUpdateWithoutOwnedFeaturesInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    email?: Prisma.StringFieldUpdateOperationsInput | string;
+    avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
+    team?: Prisma.StringFieldUpdateOperationsInput | string;
+    role?: Prisma.StringFieldUpdateOperationsInput | string;
+    experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
+    isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedUpdateManyWithoutEmployeeNestedInput;
+    projectAssignments?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutEmployeeNestedInput;
+    managedProjects?: Prisma.ProjectUncheckedUpdateManyWithoutProjectManagerNestedInput;
+    statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutChangedByNestedInput;
 };
 export type EmployeeCreateWithoutProjectAssignmentsInput = {
     id?: string;
@@ -681,14 +869,15 @@ export type EmployeeCreateWithoutProjectAssignmentsInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillCreateNestedManyWithoutEmployeeInput;
     managedProjects?: Prisma.ProjectCreateNestedManyWithoutProjectManagerInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeUncheckedCreateWithoutProjectAssignmentsInput = {
     id?: string;
@@ -698,14 +887,15 @@ export type EmployeeUncheckedCreateWithoutProjectAssignmentsInput = {
     department: $Enums.Department;
     team: string;
     role: string;
-    skills?: Prisma.EmployeeCreateskillsInput | string[];
     experienceYears: number;
     isAvailableForAssignment?: boolean;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedCreateNestedManyWithoutEmployeeInput;
     managedProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutProjectManagerInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutChangedByInput;
+    ownedFeatures?: Prisma.FeatureUncheckedCreateNestedManyWithoutOwnerEmployeeInput;
 };
 export type EmployeeCreateOrConnectWithoutProjectAssignmentsInput = {
     where: Prisma.EmployeeWhereUniqueInput;
@@ -728,14 +918,15 @@ export type EmployeeUpdateWithoutProjectAssignmentsInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUpdateManyWithoutEmployeeNestedInput;
     managedProjects?: Prisma.ProjectUpdateManyWithoutProjectManagerNestedInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeUncheckedUpdateWithoutProjectAssignmentsInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -745,27 +936,35 @@ export type EmployeeUncheckedUpdateWithoutProjectAssignmentsInput = {
     department?: Prisma.EnumDepartmentFieldUpdateOperationsInput | $Enums.Department;
     team?: Prisma.StringFieldUpdateOperationsInput | string;
     role?: Prisma.StringFieldUpdateOperationsInput | string;
-    skills?: Prisma.EmployeeUpdateskillsInput | string[];
     experienceYears?: Prisma.IntFieldUpdateOperationsInput | number;
     isAvailableForAssignment?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    skills?: Prisma.EmployeeSkillUncheckedUpdateManyWithoutEmployeeNestedInput;
     managedProjects?: Prisma.ProjectUncheckedUpdateManyWithoutProjectManagerNestedInput;
     statusChangesMade?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutChangedByNestedInput;
+    ownedFeatures?: Prisma.FeatureUncheckedUpdateManyWithoutOwnerEmployeeNestedInput;
 };
 export type EmployeeCountOutputType = {
+    skills: number;
     projectAssignments: number;
     managedProjects: number;
     statusChangesMade: number;
+    ownedFeatures: number;
 };
 export type EmployeeCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    skills?: boolean | EmployeeCountOutputTypeCountSkillsArgs;
     projectAssignments?: boolean | EmployeeCountOutputTypeCountProjectAssignmentsArgs;
     managedProjects?: boolean | EmployeeCountOutputTypeCountManagedProjectsArgs;
     statusChangesMade?: boolean | EmployeeCountOutputTypeCountStatusChangesMadeArgs;
+    ownedFeatures?: boolean | EmployeeCountOutputTypeCountOwnedFeaturesArgs;
 };
 export type EmployeeCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.EmployeeCountOutputTypeSelect<ExtArgs> | null;
+};
+export type EmployeeCountOutputTypeCountSkillsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.EmployeeSkillWhereInput;
 };
 export type EmployeeCountOutputTypeCountProjectAssignmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.ProjectEmployeeWhereInput;
@@ -776,6 +975,9 @@ export type EmployeeCountOutputTypeCountManagedProjectsArgs<ExtArgs extends runt
 export type EmployeeCountOutputTypeCountStatusChangesMadeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.ProjectStatusHistoryWhereInput;
 };
+export type EmployeeCountOutputTypeCountOwnedFeaturesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.FeatureWhereInput;
+};
 export type EmployeeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
     id?: boolean;
     name?: boolean;
@@ -784,15 +986,16 @@ export type EmployeeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
     department?: boolean;
     team?: boolean;
     role?: boolean;
-    skills?: boolean;
     experienceYears?: boolean;
     isAvailableForAssignment?: boolean;
     deletedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
+    skills?: boolean | Prisma.Employee$skillsArgs<ExtArgs>;
     projectAssignments?: boolean | Prisma.Employee$projectAssignmentsArgs<ExtArgs>;
     managedProjects?: boolean | Prisma.Employee$managedProjectsArgs<ExtArgs>;
     statusChangesMade?: boolean | Prisma.Employee$statusChangesMadeArgs<ExtArgs>;
+    ownedFeatures?: boolean | Prisma.Employee$ownedFeaturesArgs<ExtArgs>;
     _count?: boolean | Prisma.EmployeeCountOutputTypeDefaultArgs<ExtArgs>;
 }, ExtArgs["result"]["employee"]>;
 export type EmployeeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -803,7 +1006,6 @@ export type EmployeeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
     department?: boolean;
     team?: boolean;
     role?: boolean;
-    skills?: boolean;
     experienceYears?: boolean;
     isAvailableForAssignment?: boolean;
     deletedAt?: boolean;
@@ -818,7 +1020,6 @@ export type EmployeeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
     department?: boolean;
     team?: boolean;
     role?: boolean;
-    skills?: boolean;
     experienceYears?: boolean;
     isAvailableForAssignment?: boolean;
     deletedAt?: boolean;
@@ -833,18 +1034,19 @@ export type EmployeeSelectScalar = {
     department?: boolean;
     team?: boolean;
     role?: boolean;
-    skills?: boolean;
     experienceYears?: boolean;
     isAvailableForAssignment?: boolean;
     deletedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type EmployeeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "avatarUrl" | "department" | "team" | "role" | "skills" | "experienceYears" | "isAvailableForAssignment" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["employee"]>;
+export type EmployeeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "avatarUrl" | "department" | "team" | "role" | "experienceYears" | "isAvailableForAssignment" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["employee"]>;
 export type EmployeeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    skills?: boolean | Prisma.Employee$skillsArgs<ExtArgs>;
     projectAssignments?: boolean | Prisma.Employee$projectAssignmentsArgs<ExtArgs>;
     managedProjects?: boolean | Prisma.Employee$managedProjectsArgs<ExtArgs>;
     statusChangesMade?: boolean | Prisma.Employee$statusChangesMadeArgs<ExtArgs>;
+    ownedFeatures?: boolean | Prisma.Employee$ownedFeaturesArgs<ExtArgs>;
     _count?: boolean | Prisma.EmployeeCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type EmployeeIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {};
@@ -852,9 +1054,11 @@ export type EmployeeIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type $EmployeePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     name: "Employee";
     objects: {
+        skills: Prisma.$EmployeeSkillPayload<ExtArgs>[];
         projectAssignments: Prisma.$ProjectEmployeePayload<ExtArgs>[];
         managedProjects: Prisma.$ProjectPayload<ExtArgs>[];
         statusChangesMade: Prisma.$ProjectStatusHistoryPayload<ExtArgs>[];
+        ownedFeatures: Prisma.$FeaturePayload<ExtArgs>[];
     };
     scalars: runtime.Types.Extensions.GetPayloadResult<{
         id: string;
@@ -864,7 +1068,6 @@ export type $EmployeePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
         department: $Enums.Department;
         team: string;
         role: string;
-        skills: string[];
         experienceYears: number;
         isAvailableForAssignment: boolean;
         deletedAt: Date | null;
@@ -922,9 +1125,11 @@ export interface EmployeeDelegate<ExtArgs extends runtime.Types.Extensions.Inter
 }
 export interface Prisma__EmployeeClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise";
+    skills<T extends Prisma.Employee$skillsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Employee$skillsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmployeeSkillPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     projectAssignments<T extends Prisma.Employee$projectAssignmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Employee$projectAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectEmployeePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     managedProjects<T extends Prisma.Employee$managedProjectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Employee$managedProjectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     statusChangesMade<T extends Prisma.Employee$statusChangesMadeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Employee$statusChangesMadeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectStatusHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
+    ownedFeatures<T extends Prisma.Employee$ownedFeaturesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Employee$ownedFeaturesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeaturePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>;
     catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>;
     finally(onfinally?: (() => void) | undefined | null): runtime.Types.Utils.JsPromise<T>;
@@ -937,7 +1142,6 @@ export interface EmployeeFieldRefs {
     readonly department: Prisma.FieldRef<"Employee", 'Department'>;
     readonly team: Prisma.FieldRef<"Employee", 'String'>;
     readonly role: Prisma.FieldRef<"Employee", 'String'>;
-    readonly skills: Prisma.FieldRef<"Employee", 'String[]'>;
     readonly experienceYears: Prisma.FieldRef<"Employee", 'Int'>;
     readonly isAvailableForAssignment: Prisma.FieldRef<"Employee", 'Boolean'>;
     readonly deletedAt: Prisma.FieldRef<"Employee", 'DateTime'>;
@@ -1042,6 +1246,17 @@ export type EmployeeDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
     where?: Prisma.EmployeeWhereInput;
     limit?: number;
 };
+export type Employee$skillsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.EmployeeSkillSelect<ExtArgs> | null;
+    omit?: Prisma.EmployeeSkillOmit<ExtArgs> | null;
+    include?: Prisma.EmployeeSkillInclude<ExtArgs> | null;
+    where?: Prisma.EmployeeSkillWhereInput;
+    orderBy?: Prisma.EmployeeSkillOrderByWithRelationInput | Prisma.EmployeeSkillOrderByWithRelationInput[];
+    cursor?: Prisma.EmployeeSkillWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.EmployeeSkillScalarFieldEnum | Prisma.EmployeeSkillScalarFieldEnum[];
+};
 export type Employee$projectAssignmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.ProjectEmployeeSelect<ExtArgs> | null;
     omit?: Prisma.ProjectEmployeeOmit<ExtArgs> | null;
@@ -1074,6 +1289,17 @@ export type Employee$statusChangesMadeArgs<ExtArgs extends runtime.Types.Extensi
     take?: number;
     skip?: number;
     distinct?: Prisma.ProjectStatusHistoryScalarFieldEnum | Prisma.ProjectStatusHistoryScalarFieldEnum[];
+};
+export type Employee$ownedFeaturesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.FeatureSelect<ExtArgs> | null;
+    omit?: Prisma.FeatureOmit<ExtArgs> | null;
+    include?: Prisma.FeatureInclude<ExtArgs> | null;
+    where?: Prisma.FeatureWhereInput;
+    orderBy?: Prisma.FeatureOrderByWithRelationInput | Prisma.FeatureOrderByWithRelationInput[];
+    cursor?: Prisma.FeatureWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.FeatureScalarFieldEnum | Prisma.FeatureScalarFieldEnum[];
 };
 export type EmployeeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.EmployeeSelect<ExtArgs> | null;

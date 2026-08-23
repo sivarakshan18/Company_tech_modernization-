@@ -161,11 +161,14 @@ export type FieldRef<Model, FieldType> = runtime.FieldRef<Model, FieldType>;
 type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRef<Model, FieldType>;
 export declare const ModelName: {
     readonly Employee: "Employee";
+    readonly EmployeeSkill: "EmployeeSkill";
     readonly BusinessCapability: "BusinessCapability";
     readonly Project: "Project";
     readonly ProjectStatusHistory: "ProjectStatusHistory";
     readonly Technology: "Technology";
     readonly TechnologyRecommendation: "TechnologyRecommendation";
+    readonly Feature: "Feature";
+    readonly FeatureTechnology: "FeatureTechnology";
     readonly ProjectTechnology: "ProjectTechnology";
     readonly ProjectEmployee: "ProjectEmployee";
     readonly MetricDefinition: "MetricDefinition";
@@ -182,7 +185,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         omit: GlobalOmitOptions;
     };
     meta: {
-        modelProps: "employee" | "businessCapability" | "project" | "projectStatusHistory" | "technology" | "technologyRecommendation" | "projectTechnology" | "projectEmployee" | "metricDefinition" | "metricValue";
+        modelProps: "employee" | "employeeSkill" | "businessCapability" | "project" | "projectStatusHistory" | "technology" | "technologyRecommendation" | "feature" | "featureTechnology" | "projectTechnology" | "projectEmployee" | "metricDefinition" | "metricValue";
         txIsolationLevel: TransactionIsolationLevel;
     };
     model: {
@@ -257,6 +260,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
                 count: {
                     args: Prisma.EmployeeCountArgs<ExtArgs>;
                     result: runtime.Types.Utils.Optional<Prisma.EmployeeCountAggregateOutputType> | number;
+                };
+            };
+        };
+        EmployeeSkill: {
+            payload: Prisma.$EmployeeSkillPayload<ExtArgs>;
+            fields: Prisma.EmployeeSkillFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.EmployeeSkillFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.EmployeeSkillFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>;
+                };
+                findFirst: {
+                    args: Prisma.EmployeeSkillFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.EmployeeSkillFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>;
+                };
+                findMany: {
+                    args: Prisma.EmployeeSkillFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>[];
+                };
+                create: {
+                    args: Prisma.EmployeeSkillCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>;
+                };
+                createMany: {
+                    args: Prisma.EmployeeSkillCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                createManyAndReturn: {
+                    args: Prisma.EmployeeSkillCreateManyAndReturnArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>[];
+                };
+                delete: {
+                    args: Prisma.EmployeeSkillDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>;
+                };
+                update: {
+                    args: Prisma.EmployeeSkillUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.EmployeeSkillDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.EmployeeSkillUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateManyAndReturn: {
+                    args: Prisma.EmployeeSkillUpdateManyAndReturnArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>[];
+                };
+                upsert: {
+                    args: Prisma.EmployeeSkillUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeSkillPayload>;
+                };
+                aggregate: {
+                    args: Prisma.EmployeeSkillAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateEmployeeSkill>;
+                };
+                groupBy: {
+                    args: Prisma.EmployeeSkillGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.EmployeeSkillGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.EmployeeSkillCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.EmployeeSkillCountAggregateOutputType> | number;
                 };
             };
         };
@@ -630,6 +707,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
                 };
             };
         };
+        Feature: {
+            payload: Prisma.$FeaturePayload<ExtArgs>;
+            fields: Prisma.FeatureFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.FeatureFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.FeatureFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>;
+                };
+                findFirst: {
+                    args: Prisma.FeatureFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.FeatureFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>;
+                };
+                findMany: {
+                    args: Prisma.FeatureFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>[];
+                };
+                create: {
+                    args: Prisma.FeatureCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>;
+                };
+                createMany: {
+                    args: Prisma.FeatureCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                createManyAndReturn: {
+                    args: Prisma.FeatureCreateManyAndReturnArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>[];
+                };
+                delete: {
+                    args: Prisma.FeatureDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>;
+                };
+                update: {
+                    args: Prisma.FeatureUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>;
+                };
+                deleteMany: {
+                    args: Prisma.FeatureDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.FeatureUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateManyAndReturn: {
+                    args: Prisma.FeatureUpdateManyAndReturnArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>[];
+                };
+                upsert: {
+                    args: Prisma.FeatureUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeaturePayload>;
+                };
+                aggregate: {
+                    args: Prisma.FeatureAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateFeature>;
+                };
+                groupBy: {
+                    args: Prisma.FeatureGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FeatureGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.FeatureCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FeatureCountAggregateOutputType> | number;
+                };
+            };
+        };
+        FeatureTechnology: {
+            payload: Prisma.$FeatureTechnologyPayload<ExtArgs>;
+            fields: Prisma.FeatureTechnologyFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.FeatureTechnologyFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.FeatureTechnologyFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>;
+                };
+                findFirst: {
+                    args: Prisma.FeatureTechnologyFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.FeatureTechnologyFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>;
+                };
+                findMany: {
+                    args: Prisma.FeatureTechnologyFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>[];
+                };
+                create: {
+                    args: Prisma.FeatureTechnologyCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>;
+                };
+                createMany: {
+                    args: Prisma.FeatureTechnologyCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                createManyAndReturn: {
+                    args: Prisma.FeatureTechnologyCreateManyAndReturnArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>[];
+                };
+                delete: {
+                    args: Prisma.FeatureTechnologyDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>;
+                };
+                update: {
+                    args: Prisma.FeatureTechnologyUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.FeatureTechnologyDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.FeatureTechnologyUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateManyAndReturn: {
+                    args: Prisma.FeatureTechnologyUpdateManyAndReturnArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>[];
+                };
+                upsert: {
+                    args: Prisma.FeatureTechnologyUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureTechnologyPayload>;
+                };
+                aggregate: {
+                    args: Prisma.FeatureTechnologyAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateFeatureTechnology>;
+                };
+                groupBy: {
+                    args: Prisma.FeatureTechnologyGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FeatureTechnologyGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.FeatureTechnologyCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FeatureTechnologyCountAggregateOutputType> | number;
+                };
+            };
+        };
         ProjectTechnology: {
             payload: Prisma.$ProjectTechnologyPayload<ExtArgs>;
             fields: Prisma.ProjectTechnologyFieldRefs;
@@ -965,7 +1190,6 @@ export declare const EmployeeScalarFieldEnum: {
     readonly department: "department";
     readonly team: "team";
     readonly role: "role";
-    readonly skills: "skills";
     readonly experienceYears: "experienceYears";
     readonly isAvailableForAssignment: "isAvailableForAssignment";
     readonly deletedAt: "deletedAt";
@@ -973,6 +1197,15 @@ export declare const EmployeeScalarFieldEnum: {
     readonly updatedAt: "updatedAt";
 };
 export type EmployeeScalarFieldEnum = (typeof EmployeeScalarFieldEnum)[keyof typeof EmployeeScalarFieldEnum];
+export declare const EmployeeSkillScalarFieldEnum: {
+    readonly id: "id";
+    readonly employeeId: "employeeId";
+    readonly name: "name";
+    readonly proficiency: "proficiency";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type EmployeeSkillScalarFieldEnum = (typeof EmployeeSkillScalarFieldEnum)[keyof typeof EmployeeSkillScalarFieldEnum];
 export declare const BusinessCapabilityScalarFieldEnum: {
     readonly id: "id";
     readonly name: "name";
@@ -1025,6 +1258,8 @@ export declare const TechnologyScalarFieldEnum: {
     readonly securityRating: "securityRating";
     readonly reliabilityScore: "reliabilityScore";
     readonly modernizationReadiness: "modernizationReadiness";
+    readonly eolDate: "eolDate";
+    readonly latestVersion: "latestVersion";
     readonly deletedAt: "deletedAt";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
@@ -1041,6 +1276,26 @@ export declare const TechnologyRecommendationScalarFieldEnum: {
     readonly resolvedAt: "resolvedAt";
 };
 export type TechnologyRecommendationScalarFieldEnum = (typeof TechnologyRecommendationScalarFieldEnum)[keyof typeof TechnologyRecommendationScalarFieldEnum];
+export declare const FeatureScalarFieldEnum: {
+    readonly id: "id";
+    readonly name: "name";
+    readonly slug: "slug";
+    readonly description: "description";
+    readonly docUrl: "docUrl";
+    readonly reusabilityStatus: "reusabilityStatus";
+    readonly projectId: "projectId";
+    readonly ownerEmployeeId: "ownerEmployeeId";
+    readonly deletedAt: "deletedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type FeatureScalarFieldEnum = (typeof FeatureScalarFieldEnum)[keyof typeof FeatureScalarFieldEnum];
+export declare const FeatureTechnologyScalarFieldEnum: {
+    readonly featureId: "featureId";
+    readonly technologyId: "technologyId";
+    readonly createdAt: "createdAt";
+};
+export type FeatureTechnologyScalarFieldEnum = (typeof FeatureTechnologyScalarFieldEnum)[keyof typeof FeatureTechnologyScalarFieldEnum];
 export declare const ProjectTechnologyScalarFieldEnum: {
     readonly projectId: "projectId";
     readonly technologyId: "technologyId";
@@ -1124,6 +1379,8 @@ export type EnumModernizationReadinessFieldRefInput<$PrismaModel> = FieldRefInpu
 export type ListEnumModernizationReadinessFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ModernizationReadiness[]'>;
 export type EnumRecommendationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecommendationStatus'>;
 export type ListEnumRecommendationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecommendationStatus[]'>;
+export type EnumFeatureReusabilityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeatureReusability'>;
+export type ListEnumFeatureReusabilityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeatureReusability[]'>;
 export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>;
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>;
 export type BatchPayload = {
@@ -1155,11 +1412,14 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter;
 export type GlobalOmitConfig = {
     employee?: Prisma.EmployeeOmit;
+    employeeSkill?: Prisma.EmployeeSkillOmit;
     businessCapability?: Prisma.BusinessCapabilityOmit;
     project?: Prisma.ProjectOmit;
     projectStatusHistory?: Prisma.ProjectStatusHistoryOmit;
     technology?: Prisma.TechnologyOmit;
     technologyRecommendation?: Prisma.TechnologyRecommendationOmit;
+    feature?: Prisma.FeatureOmit;
+    featureTechnology?: Prisma.FeatureTechnologyOmit;
     projectTechnology?: Prisma.ProjectTechnologyOmit;
     projectEmployee?: Prisma.ProjectEmployeeOmit;
     metricDefinition?: Prisma.MetricDefinitionOmit;

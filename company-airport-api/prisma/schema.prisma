@@ -67,6 +67,13 @@ enum RecommendationStatus {
   Superseded
 }
 
+/// How freely a delivered Feature can be picked up by another project.
+enum FeatureReusability {
+  ReadyForReuse   @map("Ready for reuse")
+  NeedsAdaptation @map("Needs adaptation")
+  Internal
+}
+
 // ── Core models ─────────────────────────────────────────────────────────
 
 model Employee {
@@ -77,15 +84,16 @@ model Employee {
   department               Department
   team                     String
   role                     String
-  skills                   String[]
   experienceYears          Int
   isAvailableForAssignment Boolean    @default(true)
 
   deletedAt DateTime?
 
+  skills             EmployeeSkill[]
   projectAssignments ProjectEmployee[]
   managedProjects    Project[]              @relation("ProjectManager")
   statusChangesMade  ProjectStatusHistory[]
+  ownedFeatures      Feature[]              @relation("FeatureOwner")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -93,6 +101,26 @@ model Employee {
   @@index([department])
   @@index([team])
   @@index([deletedAt])
+}
+
+/// One rated skill per employee. Replaces the old free-text Employee.skills array:
+/// skill-gap analysis needs a proficiency level, which a bare string cannot carry.
+/// `name` matches Technology.name where the skill IS a technology, so gap analysis
+/// can join a project's stack to its team's abilities without a mapping table.
+model EmployeeSkill {
+  id         String @id @default(cuid())
+  employeeId String
+  name       String
+  /// 1..5, app-layer validated.
+  proficiency Int
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([employeeId, name])
+  @@index([name])
 }
 
 model BusinessCapability {
@@ -141,6 +169,7 @@ model Project {
   technologies  ProjectTechnology[]
   teamEmployees ProjectEmployee[]
   statusHistory ProjectStatusHistory[]
+  features      Feature[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -189,9 +218,17 @@ model Technology {
   reliabilityScore       Float
   modernizationReadiness ModernizationReadiness
 
+  /// Vendor end-of-support date. Null = no published EOL. Risk level is DERIVED
+  /// from this at read time (passed / approaching / supported) — never stored,
+  /// because "approaching" changes meaning every day without the row changing.
+  eolDate       DateTime?
+  /// Current upstream release, for "you are N majors behind" messaging.
+  latestVersion String?
+
   deletedAt DateTime?
 
   projects ProjectTechnology[]
+  features FeatureTechnology[]
 
   recommendationsAsCurrent     TechnologyRecommendation[] @relation("CurrentTechnology")
   recommendationsAsRecommended TechnologyRecommendation[] @relation("RecommendedTechnology")
@@ -227,6 +264,55 @@ model TechnologyRecommendation {
   @@index([currentTechnologyId])
   @@index([recommendedTechnologyId])
   @@index([status])
+}
+
+// ── Reusable delivery knowledge ─────────────────────────────────────────
+
+/// A capability already built and shipped by one project, catalogued so another
+/// team can find it and reuse it instead of rebuilding. The knowledge that
+/// matters is WHO built it and WHERE — hence real FKs to Project and Employee
+/// rather than free-text "implemented by" strings.
+model Feature {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  docUrl      String?
+
+  reusabilityStatus FeatureReusability @default(NeedsAdaptation)
+
+  /// The project that originally built it.
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  /// Point of contact for a team wanting to reuse it.
+  ownerEmployeeId String?
+  ownerEmployee   Employee? @relation("FeatureOwner", fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
+
+  deletedAt DateTime?
+
+  technologies FeatureTechnology[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([ownerEmployeeId])
+  @@index([reusabilityStatus])
+  @@index([deletedAt])
+}
+
+model FeatureTechnology {
+  featureId    String
+  technologyId String
+
+  feature    Feature    @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@id([featureId, technologyId])
+  @@index([technologyId])
 }
 
 // ── Join tables (many-to-many) ──────────────────────────────────────────

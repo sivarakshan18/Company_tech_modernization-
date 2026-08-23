@@ -34,6 +34,8 @@ export type TechnologyMinAggregateOutputType = {
     securityRating: number | null;
     reliabilityScore: number | null;
     modernizationReadiness: $Enums.ModernizationReadiness | null;
+    eolDate: Date | null;
+    latestVersion: string | null;
     deletedAt: Date | null;
     createdAt: Date | null;
     updatedAt: Date | null;
@@ -51,6 +53,8 @@ export type TechnologyMaxAggregateOutputType = {
     securityRating: number | null;
     reliabilityScore: number | null;
     modernizationReadiness: $Enums.ModernizationReadiness | null;
+    eolDate: Date | null;
+    latestVersion: string | null;
     deletedAt: Date | null;
     createdAt: Date | null;
     updatedAt: Date | null;
@@ -68,6 +72,8 @@ export type TechnologyCountAggregateOutputType = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: number;
+    eolDate: number;
+    latestVersion: number;
     deletedAt: number;
     createdAt: number;
     updatedAt: number;
@@ -98,6 +104,8 @@ export type TechnologyMinAggregateInputType = {
     securityRating?: true;
     reliabilityScore?: true;
     modernizationReadiness?: true;
+    eolDate?: true;
+    latestVersion?: true;
     deletedAt?: true;
     createdAt?: true;
     updatedAt?: true;
@@ -115,6 +123,8 @@ export type TechnologyMaxAggregateInputType = {
     securityRating?: true;
     reliabilityScore?: true;
     modernizationReadiness?: true;
+    eolDate?: true;
+    latestVersion?: true;
     deletedAt?: true;
     createdAt?: true;
     updatedAt?: true;
@@ -132,6 +142,8 @@ export type TechnologyCountAggregateInputType = {
     securityRating?: true;
     reliabilityScore?: true;
     modernizationReadiness?: true;
+    eolDate?: true;
+    latestVersion?: true;
     deletedAt?: true;
     createdAt?: true;
     updatedAt?: true;
@@ -178,6 +190,8 @@ export type TechnologyGroupByOutputType = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate: Date | null;
+    latestVersion: string | null;
     deletedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -206,10 +220,13 @@ export type TechnologyWhereInput = {
     securityRating?: Prisma.FloatFilter<"Technology"> | number;
     reliabilityScore?: Prisma.FloatFilter<"Technology"> | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFilter<"Technology"> | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.DateTimeNullableFilter<"Technology"> | Date | string | null;
+    latestVersion?: Prisma.StringNullableFilter<"Technology"> | string | null;
     deletedAt?: Prisma.DateTimeNullableFilter<"Technology"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"Technology"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"Technology"> | Date | string;
     projects?: Prisma.ProjectTechnologyListRelationFilter;
+    features?: Prisma.FeatureTechnologyListRelationFilter;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationListRelationFilter;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationListRelationFilter;
 };
@@ -226,10 +243,13 @@ export type TechnologyOrderByWithRelationInput = {
     securityRating?: Prisma.SortOrder;
     reliabilityScore?: Prisma.SortOrder;
     modernizationReadiness?: Prisma.SortOrder;
+    eolDate?: Prisma.SortOrderInput | Prisma.SortOrder;
+    latestVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
     deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
     projects?: Prisma.ProjectTechnologyOrderByRelationAggregateInput;
+    features?: Prisma.FeatureTechnologyOrderByRelationAggregateInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationOrderByRelationAggregateInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationOrderByRelationAggregateInput;
 };
@@ -250,10 +270,13 @@ export type TechnologyWhereUniqueInput = Prisma.AtLeast<{
     securityRating?: Prisma.FloatFilter<"Technology"> | number;
     reliabilityScore?: Prisma.FloatFilter<"Technology"> | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFilter<"Technology"> | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.DateTimeNullableFilter<"Technology"> | Date | string | null;
+    latestVersion?: Prisma.StringNullableFilter<"Technology"> | string | null;
     deletedAt?: Prisma.DateTimeNullableFilter<"Technology"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"Technology"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"Technology"> | Date | string;
     projects?: Prisma.ProjectTechnologyListRelationFilter;
+    features?: Prisma.FeatureTechnologyListRelationFilter;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationListRelationFilter;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationListRelationFilter;
 }, "id" | "name_version">;
@@ -270,6 +293,8 @@ export type TechnologyOrderByWithAggregationInput = {
     securityRating?: Prisma.SortOrder;
     reliabilityScore?: Prisma.SortOrder;
     modernizationReadiness?: Prisma.SortOrder;
+    eolDate?: Prisma.SortOrderInput | Prisma.SortOrder;
+    latestVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
     deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
@@ -295,6 +320,8 @@ export type TechnologyScalarWhereWithAggregatesInput = {
     securityRating?: Prisma.FloatWithAggregatesFilter<"Technology"> | number;
     reliabilityScore?: Prisma.FloatWithAggregatesFilter<"Technology"> | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessWithAggregatesFilter<"Technology"> | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Technology"> | Date | string | null;
+    latestVersion?: Prisma.StringNullableWithAggregatesFilter<"Technology"> | string | null;
     deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Technology"> | Date | string | null;
     createdAt?: Prisma.DateTimeWithAggregatesFilter<"Technology"> | Date | string;
     updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Technology"> | Date | string;
@@ -312,10 +339,13 @@ export type TechnologyCreateInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     projects?: Prisma.ProjectTechnologyCreateNestedManyWithoutTechnologyInput;
+    features?: Prisma.FeatureTechnologyCreateNestedManyWithoutTechnologyInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationCreateNestedManyWithoutCurrentTechnologyInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationCreateNestedManyWithoutRecommendedTechnologyInput;
 };
@@ -332,10 +362,13 @@ export type TechnologyUncheckedCreateInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     projects?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
+    features?: Prisma.FeatureTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutCurrentTechnologyInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutRecommendedTechnologyInput;
 };
@@ -352,10 +385,13 @@ export type TechnologyUpdateInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     projects?: Prisma.ProjectTechnologyUpdateManyWithoutTechnologyNestedInput;
+    features?: Prisma.FeatureTechnologyUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUpdateManyWithoutCurrentTechnologyNestedInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
@@ -372,10 +408,13 @@ export type TechnologyUncheckedUpdateInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     projects?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
+    features?: Prisma.FeatureTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutCurrentTechnologyNestedInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
@@ -392,6 +431,8 @@ export type TechnologyCreateManyInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
@@ -409,6 +450,8 @@ export type TechnologyUpdateManyMutationInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -426,6 +469,8 @@ export type TechnologyUncheckedUpdateManyInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -447,6 +492,8 @@ export type TechnologyCountOrderByAggregateInput = {
     securityRating?: Prisma.SortOrder;
     reliabilityScore?: Prisma.SortOrder;
     modernizationReadiness?: Prisma.SortOrder;
+    eolDate?: Prisma.SortOrder;
+    latestVersion?: Prisma.SortOrder;
     deletedAt?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
@@ -470,6 +517,8 @@ export type TechnologyMaxOrderByAggregateInput = {
     securityRating?: Prisma.SortOrder;
     reliabilityScore?: Prisma.SortOrder;
     modernizationReadiness?: Prisma.SortOrder;
+    eolDate?: Prisma.SortOrder;
+    latestVersion?: Prisma.SortOrder;
     deletedAt?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
@@ -487,6 +536,8 @@ export type TechnologyMinOrderByAggregateInput = {
     securityRating?: Prisma.SortOrder;
     reliabilityScore?: Prisma.SortOrder;
     modernizationReadiness?: Prisma.SortOrder;
+    eolDate?: Prisma.SortOrder;
+    latestVersion?: Prisma.SortOrder;
     deletedAt?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
@@ -534,6 +585,18 @@ export type TechnologyUpdateOneRequiredWithoutRecommendationsAsRecommendedNested
     connect?: Prisma.TechnologyWhereUniqueInput;
     update?: Prisma.XOR<Prisma.XOR<Prisma.TechnologyUpdateToOneWithWhereWithoutRecommendationsAsRecommendedInput, Prisma.TechnologyUpdateWithoutRecommendationsAsRecommendedInput>, Prisma.TechnologyUncheckedUpdateWithoutRecommendationsAsRecommendedInput>;
 };
+export type TechnologyCreateNestedOneWithoutFeaturesInput = {
+    create?: Prisma.XOR<Prisma.TechnologyCreateWithoutFeaturesInput, Prisma.TechnologyUncheckedCreateWithoutFeaturesInput>;
+    connectOrCreate?: Prisma.TechnologyCreateOrConnectWithoutFeaturesInput;
+    connect?: Prisma.TechnologyWhereUniqueInput;
+};
+export type TechnologyUpdateOneRequiredWithoutFeaturesNestedInput = {
+    create?: Prisma.XOR<Prisma.TechnologyCreateWithoutFeaturesInput, Prisma.TechnologyUncheckedCreateWithoutFeaturesInput>;
+    connectOrCreate?: Prisma.TechnologyCreateOrConnectWithoutFeaturesInput;
+    upsert?: Prisma.TechnologyUpsertWithoutFeaturesInput;
+    connect?: Prisma.TechnologyWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.TechnologyUpdateToOneWithWhereWithoutFeaturesInput, Prisma.TechnologyUpdateWithoutFeaturesInput>, Prisma.TechnologyUncheckedUpdateWithoutFeaturesInput>;
+};
 export type TechnologyCreateNestedOneWithoutProjectsInput = {
     create?: Prisma.XOR<Prisma.TechnologyCreateWithoutProjectsInput, Prisma.TechnologyUncheckedCreateWithoutProjectsInput>;
     connectOrCreate?: Prisma.TechnologyCreateOrConnectWithoutProjectsInput;
@@ -559,10 +622,13 @@ export type TechnologyCreateWithoutRecommendationsAsCurrentInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     projects?: Prisma.ProjectTechnologyCreateNestedManyWithoutTechnologyInput;
+    features?: Prisma.FeatureTechnologyCreateNestedManyWithoutTechnologyInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationCreateNestedManyWithoutRecommendedTechnologyInput;
 };
 export type TechnologyUncheckedCreateWithoutRecommendationsAsCurrentInput = {
@@ -578,10 +644,13 @@ export type TechnologyUncheckedCreateWithoutRecommendationsAsCurrentInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     projects?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
+    features?: Prisma.FeatureTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutRecommendedTechnologyInput;
 };
 export type TechnologyCreateOrConnectWithoutRecommendationsAsCurrentInput = {
@@ -601,10 +670,13 @@ export type TechnologyCreateWithoutRecommendationsAsRecommendedInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     projects?: Prisma.ProjectTechnologyCreateNestedManyWithoutTechnologyInput;
+    features?: Prisma.FeatureTechnologyCreateNestedManyWithoutTechnologyInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationCreateNestedManyWithoutCurrentTechnologyInput;
 };
 export type TechnologyUncheckedCreateWithoutRecommendationsAsRecommendedInput = {
@@ -620,10 +692,13 @@ export type TechnologyUncheckedCreateWithoutRecommendationsAsRecommendedInput = 
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     projects?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
+    features?: Prisma.FeatureTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutCurrentTechnologyInput;
 };
 export type TechnologyCreateOrConnectWithoutRecommendationsAsRecommendedInput = {
@@ -652,10 +727,13 @@ export type TechnologyUpdateWithoutRecommendationsAsCurrentInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     projects?: Prisma.ProjectTechnologyUpdateManyWithoutTechnologyNestedInput;
+    features?: Prisma.FeatureTechnologyUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
 export type TechnologyUncheckedUpdateWithoutRecommendationsAsCurrentInput = {
@@ -671,10 +749,13 @@ export type TechnologyUncheckedUpdateWithoutRecommendationsAsCurrentInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     projects?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
+    features?: Prisma.FeatureTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
 export type TechnologyUpsertWithoutRecommendationsAsRecommendedInput = {
@@ -699,10 +780,13 @@ export type TechnologyUpdateWithoutRecommendationsAsRecommendedInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     projects?: Prisma.ProjectTechnologyUpdateManyWithoutTechnologyNestedInput;
+    features?: Prisma.FeatureTechnologyUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUpdateManyWithoutCurrentTechnologyNestedInput;
 };
 export type TechnologyUncheckedUpdateWithoutRecommendationsAsRecommendedInput = {
@@ -718,11 +802,115 @@ export type TechnologyUncheckedUpdateWithoutRecommendationsAsRecommendedInput = 
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    projects?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
+    features?: Prisma.FeatureTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
+    recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutCurrentTechnologyNestedInput;
+};
+export type TechnologyCreateWithoutFeaturesInput = {
+    id?: string;
+    name: string;
+    version: string;
+    category: $Enums.TechCategory;
+    logoUrl?: string | null;
+    isModern?: boolean;
+    modernizationScore?: number;
+    healthPct: number;
+    lifecycleState: $Enums.TechLifecycleState;
+    securityRating: number;
+    reliabilityScore: number;
+    modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    projects?: Prisma.ProjectTechnologyCreateNestedManyWithoutTechnologyInput;
+    recommendationsAsCurrent?: Prisma.TechnologyRecommendationCreateNestedManyWithoutCurrentTechnologyInput;
+    recommendationsAsRecommended?: Prisma.TechnologyRecommendationCreateNestedManyWithoutRecommendedTechnologyInput;
+};
+export type TechnologyUncheckedCreateWithoutFeaturesInput = {
+    id?: string;
+    name: string;
+    version: string;
+    category: $Enums.TechCategory;
+    logoUrl?: string | null;
+    isModern?: boolean;
+    modernizationScore?: number;
+    healthPct: number;
+    lifecycleState: $Enums.TechLifecycleState;
+    securityRating: number;
+    reliabilityScore: number;
+    modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    projects?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
+    recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutCurrentTechnologyInput;
+    recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutRecommendedTechnologyInput;
+};
+export type TechnologyCreateOrConnectWithoutFeaturesInput = {
+    where: Prisma.TechnologyWhereUniqueInput;
+    create: Prisma.XOR<Prisma.TechnologyCreateWithoutFeaturesInput, Prisma.TechnologyUncheckedCreateWithoutFeaturesInput>;
+};
+export type TechnologyUpsertWithoutFeaturesInput = {
+    update: Prisma.XOR<Prisma.TechnologyUpdateWithoutFeaturesInput, Prisma.TechnologyUncheckedUpdateWithoutFeaturesInput>;
+    create: Prisma.XOR<Prisma.TechnologyCreateWithoutFeaturesInput, Prisma.TechnologyUncheckedCreateWithoutFeaturesInput>;
+    where?: Prisma.TechnologyWhereInput;
+};
+export type TechnologyUpdateToOneWithWhereWithoutFeaturesInput = {
+    where?: Prisma.TechnologyWhereInput;
+    data: Prisma.XOR<Prisma.TechnologyUpdateWithoutFeaturesInput, Prisma.TechnologyUncheckedUpdateWithoutFeaturesInput>;
+};
+export type TechnologyUpdateWithoutFeaturesInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    version?: Prisma.StringFieldUpdateOperationsInput | string;
+    category?: Prisma.EnumTechCategoryFieldUpdateOperationsInput | $Enums.TechCategory;
+    logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    isModern?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    modernizationScore?: Prisma.FloatFieldUpdateOperationsInput | number;
+    healthPct?: Prisma.FloatFieldUpdateOperationsInput | number;
+    lifecycleState?: Prisma.EnumTechLifecycleStateFieldUpdateOperationsInput | $Enums.TechLifecycleState;
+    securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
+    reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
+    modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    projects?: Prisma.ProjectTechnologyUpdateManyWithoutTechnologyNestedInput;
+    recommendationsAsCurrent?: Prisma.TechnologyRecommendationUpdateManyWithoutCurrentTechnologyNestedInput;
+    recommendationsAsRecommended?: Prisma.TechnologyRecommendationUpdateManyWithoutRecommendedTechnologyNestedInput;
+};
+export type TechnologyUncheckedUpdateWithoutFeaturesInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    version?: Prisma.StringFieldUpdateOperationsInput | string;
+    category?: Prisma.EnumTechCategoryFieldUpdateOperationsInput | $Enums.TechCategory;
+    logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    isModern?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    modernizationScore?: Prisma.FloatFieldUpdateOperationsInput | number;
+    healthPct?: Prisma.FloatFieldUpdateOperationsInput | number;
+    lifecycleState?: Prisma.EnumTechLifecycleStateFieldUpdateOperationsInput | $Enums.TechLifecycleState;
+    securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
+    reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
+    modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     projects?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutCurrentTechnologyNestedInput;
+    recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
 export type TechnologyCreateWithoutProjectsInput = {
     id?: string;
@@ -737,9 +925,12 @@ export type TechnologyCreateWithoutProjectsInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    features?: Prisma.FeatureTechnologyCreateNestedManyWithoutTechnologyInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationCreateNestedManyWithoutCurrentTechnologyInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationCreateNestedManyWithoutRecommendedTechnologyInput;
 };
@@ -756,9 +947,12 @@ export type TechnologyUncheckedCreateWithoutProjectsInput = {
     securityRating: number;
     reliabilityScore: number;
     modernizationReadiness: $Enums.ModernizationReadiness;
+    eolDate?: Date | string | null;
+    latestVersion?: string | null;
     deletedAt?: Date | string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    features?: Prisma.FeatureTechnologyUncheckedCreateNestedManyWithoutTechnologyInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutCurrentTechnologyInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedCreateNestedManyWithoutRecommendedTechnologyInput;
 };
@@ -788,9 +982,12 @@ export type TechnologyUpdateWithoutProjectsInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    features?: Prisma.FeatureTechnologyUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUpdateManyWithoutCurrentTechnologyNestedInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
@@ -807,19 +1004,24 @@ export type TechnologyUncheckedUpdateWithoutProjectsInput = {
     securityRating?: Prisma.FloatFieldUpdateOperationsInput | number;
     reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number;
     modernizationReadiness?: Prisma.EnumModernizationReadinessFieldUpdateOperationsInput | $Enums.ModernizationReadiness;
+    eolDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    latestVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    features?: Prisma.FeatureTechnologyUncheckedUpdateManyWithoutTechnologyNestedInput;
     recommendationsAsCurrent?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutCurrentTechnologyNestedInput;
     recommendationsAsRecommended?: Prisma.TechnologyRecommendationUncheckedUpdateManyWithoutRecommendedTechnologyNestedInput;
 };
 export type TechnologyCountOutputType = {
     projects: number;
+    features: number;
     recommendationsAsCurrent: number;
     recommendationsAsRecommended: number;
 };
 export type TechnologyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     projects?: boolean | TechnologyCountOutputTypeCountProjectsArgs;
+    features?: boolean | TechnologyCountOutputTypeCountFeaturesArgs;
     recommendationsAsCurrent?: boolean | TechnologyCountOutputTypeCountRecommendationsAsCurrentArgs;
     recommendationsAsRecommended?: boolean | TechnologyCountOutputTypeCountRecommendationsAsRecommendedArgs;
 };
@@ -828,6 +1030,9 @@ export type TechnologyCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.E
 };
 export type TechnologyCountOutputTypeCountProjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.ProjectTechnologyWhereInput;
+};
+export type TechnologyCountOutputTypeCountFeaturesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.FeatureTechnologyWhereInput;
 };
 export type TechnologyCountOutputTypeCountRecommendationsAsCurrentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.TechnologyRecommendationWhereInput;
@@ -848,10 +1053,13 @@ export type TechnologySelect<ExtArgs extends runtime.Types.Extensions.InternalAr
     securityRating?: boolean;
     reliabilityScore?: boolean;
     modernizationReadiness?: boolean;
+    eolDate?: boolean;
+    latestVersion?: boolean;
     deletedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
     projects?: boolean | Prisma.Technology$projectsArgs<ExtArgs>;
+    features?: boolean | Prisma.Technology$featuresArgs<ExtArgs>;
     recommendationsAsCurrent?: boolean | Prisma.Technology$recommendationsAsCurrentArgs<ExtArgs>;
     recommendationsAsRecommended?: boolean | Prisma.Technology$recommendationsAsRecommendedArgs<ExtArgs>;
     _count?: boolean | Prisma.TechnologyCountOutputTypeDefaultArgs<ExtArgs>;
@@ -869,6 +1077,8 @@ export type TechnologySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
     securityRating?: boolean;
     reliabilityScore?: boolean;
     modernizationReadiness?: boolean;
+    eolDate?: boolean;
+    latestVersion?: boolean;
     deletedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
@@ -886,6 +1096,8 @@ export type TechnologySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
     securityRating?: boolean;
     reliabilityScore?: boolean;
     modernizationReadiness?: boolean;
+    eolDate?: boolean;
+    latestVersion?: boolean;
     deletedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
@@ -903,13 +1115,16 @@ export type TechnologySelectScalar = {
     securityRating?: boolean;
     reliabilityScore?: boolean;
     modernizationReadiness?: boolean;
+    eolDate?: boolean;
+    latestVersion?: boolean;
     deletedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type TechnologyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "version" | "category" | "logoUrl" | "isModern" | "modernizationScore" | "healthPct" | "lifecycleState" | "securityRating" | "reliabilityScore" | "modernizationReadiness" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["technology"]>;
+export type TechnologyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "version" | "category" | "logoUrl" | "isModern" | "modernizationScore" | "healthPct" | "lifecycleState" | "securityRating" | "reliabilityScore" | "modernizationReadiness" | "eolDate" | "latestVersion" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["technology"]>;
 export type TechnologyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     projects?: boolean | Prisma.Technology$projectsArgs<ExtArgs>;
+    features?: boolean | Prisma.Technology$featuresArgs<ExtArgs>;
     recommendationsAsCurrent?: boolean | Prisma.Technology$recommendationsAsCurrentArgs<ExtArgs>;
     recommendationsAsRecommended?: boolean | Prisma.Technology$recommendationsAsRecommendedArgs<ExtArgs>;
     _count?: boolean | Prisma.TechnologyCountOutputTypeDefaultArgs<ExtArgs>;
@@ -920,6 +1135,7 @@ export type $TechnologyPayload<ExtArgs extends runtime.Types.Extensions.Internal
     name: "Technology";
     objects: {
         projects: Prisma.$ProjectTechnologyPayload<ExtArgs>[];
+        features: Prisma.$FeatureTechnologyPayload<ExtArgs>[];
         recommendationsAsCurrent: Prisma.$TechnologyRecommendationPayload<ExtArgs>[];
         recommendationsAsRecommended: Prisma.$TechnologyRecommendationPayload<ExtArgs>[];
     };
@@ -936,6 +1152,8 @@ export type $TechnologyPayload<ExtArgs extends runtime.Types.Extensions.Internal
         securityRating: number;
         reliabilityScore: number;
         modernizationReadiness: $Enums.ModernizationReadiness;
+        eolDate: Date | null;
+        latestVersion: string | null;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
@@ -992,6 +1210,7 @@ export interface TechnologyDelegate<ExtArgs extends runtime.Types.Extensions.Int
 export interface Prisma__TechnologyClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise";
     projects<T extends Prisma.Technology$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technology$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectTechnologyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
+    features<T extends Prisma.Technology$featuresArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technology$featuresArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeatureTechnologyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     recommendationsAsCurrent<T extends Prisma.Technology$recommendationsAsCurrentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technology$recommendationsAsCurrentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TechnologyRecommendationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     recommendationsAsRecommended<T extends Prisma.Technology$recommendationsAsRecommendedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technology$recommendationsAsRecommendedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TechnologyRecommendationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>;
@@ -1011,6 +1230,8 @@ export interface TechnologyFieldRefs {
     readonly securityRating: Prisma.FieldRef<"Technology", 'Float'>;
     readonly reliabilityScore: Prisma.FieldRef<"Technology", 'Float'>;
     readonly modernizationReadiness: Prisma.FieldRef<"Technology", 'ModernizationReadiness'>;
+    readonly eolDate: Prisma.FieldRef<"Technology", 'DateTime'>;
+    readonly latestVersion: Prisma.FieldRef<"Technology", 'String'>;
     readonly deletedAt: Prisma.FieldRef<"Technology", 'DateTime'>;
     readonly createdAt: Prisma.FieldRef<"Technology", 'DateTime'>;
     readonly updatedAt: Prisma.FieldRef<"Technology", 'DateTime'>;
@@ -1123,6 +1344,17 @@ export type Technology$projectsArgs<ExtArgs extends runtime.Types.Extensions.Int
     take?: number;
     skip?: number;
     distinct?: Prisma.ProjectTechnologyScalarFieldEnum | Prisma.ProjectTechnologyScalarFieldEnum[];
+};
+export type Technology$featuresArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.FeatureTechnologySelect<ExtArgs> | null;
+    omit?: Prisma.FeatureTechnologyOmit<ExtArgs> | null;
+    include?: Prisma.FeatureTechnologyInclude<ExtArgs> | null;
+    where?: Prisma.FeatureTechnologyWhereInput;
+    orderBy?: Prisma.FeatureTechnologyOrderByWithRelationInput | Prisma.FeatureTechnologyOrderByWithRelationInput[];
+    cursor?: Prisma.FeatureTechnologyWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.FeatureTechnologyScalarFieldEnum | Prisma.FeatureTechnologyScalarFieldEnum[];
 };
 export type Technology$recommendationsAsCurrentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.TechnologyRecommendationSelect<ExtArgs> | null;

@@ -25,6 +25,7 @@ export interface RecommendationInput {
     securityRating: number;
     reliabilityScore: number;
     lifecycleState: string;
+    daysToEol: number | null;
     peers: RecommendationPeerInput[];
 }
 export interface RecommendationResult {

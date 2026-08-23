@@ -304,6 +304,21 @@ export type EnumRecommendationStatusWithAggregatesFilter<$PrismaModel = never> =
     _min?: Prisma.NestedEnumRecommendationStatusFilter<$PrismaModel>;
     _max?: Prisma.NestedEnumRecommendationStatusFilter<$PrismaModel>;
 };
+export type EnumFeatureReusabilityFilter<$PrismaModel = never> = {
+    equals?: $Enums.FeatureReusability | Prisma.EnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    in?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    notIn?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    not?: Prisma.NestedEnumFeatureReusabilityFilter<$PrismaModel> | $Enums.FeatureReusability;
+};
+export type EnumFeatureReusabilityWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.FeatureReusability | Prisma.EnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    in?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    notIn?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    not?: Prisma.NestedEnumFeatureReusabilityWithAggregatesFilter<$PrismaModel> | $Enums.FeatureReusability;
+    _count?: Prisma.NestedIntFilter<$PrismaModel>;
+    _min?: Prisma.NestedEnumFeatureReusabilityFilter<$PrismaModel>;
+    _max?: Prisma.NestedEnumFeatureReusabilityFilter<$PrismaModel>;
+};
 export type JsonNullableFilter<$PrismaModel = never> = Prisma.PatchUndefined<Prisma.Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>, Required<JsonNullableFilterBase<$PrismaModel>>> | Prisma.OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>;
 export type JsonNullableFilterBase<$PrismaModel = never> = {
     equals?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter;
@@ -645,6 +660,21 @@ export type NestedEnumRecommendationStatusWithAggregatesFilter<$PrismaModel = ne
     _count?: Prisma.NestedIntFilter<$PrismaModel>;
     _min?: Prisma.NestedEnumRecommendationStatusFilter<$PrismaModel>;
     _max?: Prisma.NestedEnumRecommendationStatusFilter<$PrismaModel>;
+};
+export type NestedEnumFeatureReusabilityFilter<$PrismaModel = never> = {
+    equals?: $Enums.FeatureReusability | Prisma.EnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    in?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    notIn?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    not?: Prisma.NestedEnumFeatureReusabilityFilter<$PrismaModel> | $Enums.FeatureReusability;
+};
+export type NestedEnumFeatureReusabilityWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.FeatureReusability | Prisma.EnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    in?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    notIn?: $Enums.FeatureReusability[] | Prisma.ListEnumFeatureReusabilityFieldRefInput<$PrismaModel>;
+    not?: Prisma.NestedEnumFeatureReusabilityWithAggregatesFilter<$PrismaModel> | $Enums.FeatureReusability;
+    _count?: Prisma.NestedIntFilter<$PrismaModel>;
+    _min?: Prisma.NestedEnumFeatureReusabilityFilter<$PrismaModel>;
+    _max?: Prisma.NestedEnumFeatureReusabilityFilter<$PrismaModel>;
 };
 export type NestedJsonNullableFilter<$PrismaModel = never> = Prisma.PatchUndefined<Prisma.Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>, Required<NestedJsonNullableFilterBase<$PrismaModel>>> | Prisma.OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>;
 export type NestedJsonNullableFilterBase<$PrismaModel = never> = {

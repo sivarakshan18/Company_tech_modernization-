@@ -19,6 +19,7 @@ exports.TechnologiesModule = TechnologiesModule = __decorate([
         imports: [prisma_module_1.PrismaModule],
         controllers: [technologies_controller_1.TechnologiesController],
         providers: [technologies_service_1.TechnologiesService],
+        exports: [technologies_service_1.TechnologiesService],
     })
 ], TechnologiesModule);
 //# sourceMappingURL=technologies.module.js.map

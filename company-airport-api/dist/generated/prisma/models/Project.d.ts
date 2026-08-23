@@ -234,6 +234,7 @@ export type ProjectWhereInput = {
     technologies?: Prisma.ProjectTechnologyListRelationFilter;
     teamEmployees?: Prisma.ProjectEmployeeListRelationFilter;
     statusHistory?: Prisma.ProjectStatusHistoryListRelationFilter;
+    features?: Prisma.FeatureListRelationFilter;
 };
 export type ProjectOrderByWithRelationInput = {
     id?: Prisma.SortOrder;
@@ -259,6 +260,7 @@ export type ProjectOrderByWithRelationInput = {
     technologies?: Prisma.ProjectTechnologyOrderByRelationAggregateInput;
     teamEmployees?: Prisma.ProjectEmployeeOrderByRelationAggregateInput;
     statusHistory?: Prisma.ProjectStatusHistoryOrderByRelationAggregateInput;
+    features?: Prisma.FeatureOrderByRelationAggregateInput;
 };
 export type ProjectWhereUniqueInput = Prisma.AtLeast<{
     id?: string;
@@ -287,6 +289,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
     technologies?: Prisma.ProjectTechnologyListRelationFilter;
     teamEmployees?: Prisma.ProjectEmployeeListRelationFilter;
     statusHistory?: Prisma.ProjectStatusHistoryListRelationFilter;
+    features?: Prisma.FeatureListRelationFilter;
 }, "id" | "code">;
 export type ProjectOrderByWithAggregationInput = {
     id?: Prisma.SortOrder;
@@ -358,6 +361,7 @@ export type ProjectCreateInput = {
     technologies?: Prisma.ProjectTechnologyCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUncheckedCreateInput = {
     id?: string;
@@ -381,6 +385,7 @@ export type ProjectUncheckedCreateInput = {
     technologies?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureUncheckedCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUpdateInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -404,6 +409,7 @@ export type ProjectUpdateInput = {
     technologies?: Prisma.ProjectTechnologyUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -427,6 +433,7 @@ export type ProjectUncheckedUpdateInput = {
     technologies?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUncheckedUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectCreateManyInput = {
     id?: string;
@@ -669,6 +676,18 @@ export type ProjectUpdateOneRequiredWithoutStatusHistoryNestedInput = {
     connect?: Prisma.ProjectWhereUniqueInput;
     update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutStatusHistoryInput, Prisma.ProjectUpdateWithoutStatusHistoryInput>, Prisma.ProjectUncheckedUpdateWithoutStatusHistoryInput>;
 };
+export type ProjectCreateNestedOneWithoutFeaturesInput = {
+    create?: Prisma.XOR<Prisma.ProjectCreateWithoutFeaturesInput, Prisma.ProjectUncheckedCreateWithoutFeaturesInput>;
+    connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutFeaturesInput;
+    connect?: Prisma.ProjectWhereUniqueInput;
+};
+export type ProjectUpdateOneRequiredWithoutFeaturesNestedInput = {
+    create?: Prisma.XOR<Prisma.ProjectCreateWithoutFeaturesInput, Prisma.ProjectUncheckedCreateWithoutFeaturesInput>;
+    connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutFeaturesInput;
+    upsert?: Prisma.ProjectUpsertWithoutFeaturesInput;
+    connect?: Prisma.ProjectWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutFeaturesInput, Prisma.ProjectUpdateWithoutFeaturesInput>, Prisma.ProjectUncheckedUpdateWithoutFeaturesInput>;
+};
 export type ProjectCreateNestedOneWithoutTechnologiesInput = {
     create?: Prisma.XOR<Prisma.ProjectCreateWithoutTechnologiesInput, Prisma.ProjectUncheckedCreateWithoutTechnologiesInput>;
     connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutTechnologiesInput;
@@ -714,6 +733,7 @@ export type ProjectCreateWithoutProjectManagerInput = {
     technologies?: Prisma.ProjectTechnologyCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUncheckedCreateWithoutProjectManagerInput = {
     id?: string;
@@ -736,6 +756,7 @@ export type ProjectUncheckedCreateWithoutProjectManagerInput = {
     technologies?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureUncheckedCreateNestedManyWithoutProjectInput;
 };
 export type ProjectCreateOrConnectWithoutProjectManagerInput = {
     where: Prisma.ProjectWhereUniqueInput;
@@ -802,6 +823,7 @@ export type ProjectCreateWithoutBusinessCapabilityInput = {
     technologies?: Prisma.ProjectTechnologyCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUncheckedCreateWithoutBusinessCapabilityInput = {
     id?: string;
@@ -824,6 +846,7 @@ export type ProjectUncheckedCreateWithoutBusinessCapabilityInput = {
     technologies?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureUncheckedCreateNestedManyWithoutProjectInput;
 };
 export type ProjectCreateOrConnectWithoutBusinessCapabilityInput = {
     where: Prisma.ProjectWhereUniqueInput;
@@ -867,6 +890,7 @@ export type ProjectCreateWithoutStatusHistoryInput = {
     businessCapability?: Prisma.BusinessCapabilityCreateNestedOneWithoutProjectsInput;
     technologies?: Prisma.ProjectTechnologyCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUncheckedCreateWithoutStatusHistoryInput = {
     id?: string;
@@ -889,6 +913,7 @@ export type ProjectUncheckedCreateWithoutStatusHistoryInput = {
     updatedAt?: Date | string;
     technologies?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutProjectInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureUncheckedCreateNestedManyWithoutProjectInput;
 };
 export type ProjectCreateOrConnectWithoutStatusHistoryInput = {
     where: Prisma.ProjectWhereUniqueInput;
@@ -924,6 +949,7 @@ export type ProjectUpdateWithoutStatusHistoryInput = {
     businessCapability?: Prisma.BusinessCapabilityUpdateOneWithoutProjectsNestedInput;
     technologies?: Prisma.ProjectTechnologyUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateWithoutStatusHistoryInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -946,6 +972,112 @@ export type ProjectUncheckedUpdateWithoutStatusHistoryInput = {
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     technologies?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUncheckedUpdateManyWithoutProjectNestedInput;
+};
+export type ProjectCreateWithoutFeaturesInput = {
+    id?: string;
+    code: string;
+    name: string;
+    description?: string | null;
+    status: $Enums.ProjectStatus;
+    priority: $Enums.Priority;
+    startDate: Date | string;
+    targetDate: Date | string;
+    actualDeliveryDate?: Date | string | null;
+    predictedDeliveryDate?: Date | string | null;
+    completionPct?: number;
+    healthScore?: number;
+    businessCriticalityRating: number;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    projectManager?: Prisma.EmployeeCreateNestedOneWithoutManagedProjectsInput;
+    businessCapability?: Prisma.BusinessCapabilityCreateNestedOneWithoutProjectsInput;
+    technologies?: Prisma.ProjectTechnologyCreateNestedManyWithoutProjectInput;
+    teamEmployees?: Prisma.ProjectEmployeeCreateNestedManyWithoutProjectInput;
+    statusHistory?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutProjectInput;
+};
+export type ProjectUncheckedCreateWithoutFeaturesInput = {
+    id?: string;
+    code: string;
+    name: string;
+    description?: string | null;
+    status: $Enums.ProjectStatus;
+    priority: $Enums.Priority;
+    startDate: Date | string;
+    targetDate: Date | string;
+    actualDeliveryDate?: Date | string | null;
+    predictedDeliveryDate?: Date | string | null;
+    completionPct?: number;
+    healthScore?: number;
+    businessCriticalityRating: number;
+    projectManagerId?: string | null;
+    businessCapabilityId?: string | null;
+    deletedAt?: Date | string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    technologies?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutProjectInput;
+    teamEmployees?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutProjectInput;
+    statusHistory?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutProjectInput;
+};
+export type ProjectCreateOrConnectWithoutFeaturesInput = {
+    where: Prisma.ProjectWhereUniqueInput;
+    create: Prisma.XOR<Prisma.ProjectCreateWithoutFeaturesInput, Prisma.ProjectUncheckedCreateWithoutFeaturesInput>;
+};
+export type ProjectUpsertWithoutFeaturesInput = {
+    update: Prisma.XOR<Prisma.ProjectUpdateWithoutFeaturesInput, Prisma.ProjectUncheckedUpdateWithoutFeaturesInput>;
+    create: Prisma.XOR<Prisma.ProjectCreateWithoutFeaturesInput, Prisma.ProjectUncheckedCreateWithoutFeaturesInput>;
+    where?: Prisma.ProjectWhereInput;
+};
+export type ProjectUpdateToOneWithWhereWithoutFeaturesInput = {
+    where?: Prisma.ProjectWhereInput;
+    data: Prisma.XOR<Prisma.ProjectUpdateWithoutFeaturesInput, Prisma.ProjectUncheckedUpdateWithoutFeaturesInput>;
+};
+export type ProjectUpdateWithoutFeaturesInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    code?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
+    priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    predictedDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    completionPct?: Prisma.FloatFieldUpdateOperationsInput | number;
+    healthScore?: Prisma.FloatFieldUpdateOperationsInput | number;
+    businessCriticalityRating?: Prisma.IntFieldUpdateOperationsInput | number;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    projectManager?: Prisma.EmployeeUpdateOneWithoutManagedProjectsNestedInput;
+    businessCapability?: Prisma.BusinessCapabilityUpdateOneWithoutProjectsNestedInput;
+    technologies?: Prisma.ProjectTechnologyUpdateManyWithoutProjectNestedInput;
+    teamEmployees?: Prisma.ProjectEmployeeUpdateManyWithoutProjectNestedInput;
+    statusHistory?: Prisma.ProjectStatusHistoryUpdateManyWithoutProjectNestedInput;
+};
+export type ProjectUncheckedUpdateWithoutFeaturesInput = {
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    code?: Prisma.StringFieldUpdateOperationsInput | string;
+    name?: Prisma.StringFieldUpdateOperationsInput | string;
+    description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
+    priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    predictedDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    completionPct?: Prisma.FloatFieldUpdateOperationsInput | number;
+    healthScore?: Prisma.FloatFieldUpdateOperationsInput | number;
+    businessCriticalityRating?: Prisma.IntFieldUpdateOperationsInput | number;
+    projectManagerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    businessCapabilityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    technologies?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutProjectNestedInput;
+    teamEmployees?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutProjectNestedInput;
+    statusHistory?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectCreateWithoutTechnologiesInput = {
     id?: string;
@@ -968,6 +1100,7 @@ export type ProjectCreateWithoutTechnologiesInput = {
     businessCapability?: Prisma.BusinessCapabilityCreateNestedOneWithoutProjectsInput;
     teamEmployees?: Prisma.ProjectEmployeeCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUncheckedCreateWithoutTechnologiesInput = {
     id?: string;
@@ -990,6 +1123,7 @@ export type ProjectUncheckedCreateWithoutTechnologiesInput = {
     updatedAt?: Date | string;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureUncheckedCreateNestedManyWithoutProjectInput;
 };
 export type ProjectCreateOrConnectWithoutTechnologiesInput = {
     where: Prisma.ProjectWhereUniqueInput;
@@ -1025,6 +1159,7 @@ export type ProjectUpdateWithoutTechnologiesInput = {
     businessCapability?: Prisma.BusinessCapabilityUpdateOneWithoutProjectsNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateWithoutTechnologiesInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1047,6 +1182,7 @@ export type ProjectUncheckedUpdateWithoutTechnologiesInput = {
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUncheckedUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectCreateWithoutTeamEmployeesInput = {
     id?: string;
@@ -1069,6 +1205,7 @@ export type ProjectCreateWithoutTeamEmployeesInput = {
     businessCapability?: Prisma.BusinessCapabilityCreateNestedOneWithoutProjectsInput;
     technologies?: Prisma.ProjectTechnologyCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureCreateNestedManyWithoutProjectInput;
 };
 export type ProjectUncheckedCreateWithoutTeamEmployeesInput = {
     id?: string;
@@ -1091,6 +1228,7 @@ export type ProjectUncheckedCreateWithoutTeamEmployeesInput = {
     updatedAt?: Date | string;
     technologies?: Prisma.ProjectTechnologyUncheckedCreateNestedManyWithoutProjectInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedCreateNestedManyWithoutProjectInput;
+    features?: Prisma.FeatureUncheckedCreateNestedManyWithoutProjectInput;
 };
 export type ProjectCreateOrConnectWithoutTeamEmployeesInput = {
     where: Prisma.ProjectWhereUniqueInput;
@@ -1126,6 +1264,7 @@ export type ProjectUpdateWithoutTeamEmployeesInput = {
     businessCapability?: Prisma.BusinessCapabilityUpdateOneWithoutProjectsNestedInput;
     technologies?: Prisma.ProjectTechnologyUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateWithoutTeamEmployeesInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1148,6 +1287,7 @@ export type ProjectUncheckedUpdateWithoutTeamEmployeesInput = {
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     technologies?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUncheckedUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectCreateManyProjectManagerInput = {
     id?: string;
@@ -1189,6 +1329,7 @@ export type ProjectUpdateWithoutProjectManagerInput = {
     technologies?: Prisma.ProjectTechnologyUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateWithoutProjectManagerInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1211,6 +1352,7 @@ export type ProjectUncheckedUpdateWithoutProjectManagerInput = {
     technologies?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUncheckedUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateManyWithoutProjectManagerInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1271,6 +1413,7 @@ export type ProjectUpdateWithoutBusinessCapabilityInput = {
     technologies?: Prisma.ProjectTechnologyUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateWithoutBusinessCapabilityInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1293,6 +1436,7 @@ export type ProjectUncheckedUpdateWithoutBusinessCapabilityInput = {
     technologies?: Prisma.ProjectTechnologyUncheckedUpdateManyWithoutProjectNestedInput;
     teamEmployees?: Prisma.ProjectEmployeeUncheckedUpdateManyWithoutProjectNestedInput;
     statusHistory?: Prisma.ProjectStatusHistoryUncheckedUpdateManyWithoutProjectNestedInput;
+    features?: Prisma.FeatureUncheckedUpdateManyWithoutProjectNestedInput;
 };
 export type ProjectUncheckedUpdateManyWithoutBusinessCapabilityInput = {
     id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1317,11 +1461,13 @@ export type ProjectCountOutputType = {
     technologies: number;
     teamEmployees: number;
     statusHistory: number;
+    features: number;
 };
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     technologies?: boolean | ProjectCountOutputTypeCountTechnologiesArgs;
     teamEmployees?: boolean | ProjectCountOutputTypeCountTeamEmployeesArgs;
     statusHistory?: boolean | ProjectCountOutputTypeCountStatusHistoryArgs;
+    features?: boolean | ProjectCountOutputTypeCountFeaturesArgs;
 };
 export type ProjectCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.ProjectCountOutputTypeSelect<ExtArgs> | null;
@@ -1334,6 +1480,9 @@ export type ProjectCountOutputTypeCountTeamEmployeesArgs<ExtArgs extends runtime
 };
 export type ProjectCountOutputTypeCountStatusHistoryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.ProjectStatusHistoryWhereInput;
+};
+export type ProjectCountOutputTypeCountFeaturesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.FeatureWhereInput;
 };
 export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
     id?: boolean;
@@ -1359,6 +1508,7 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     technologies?: boolean | Prisma.Project$technologiesArgs<ExtArgs>;
     teamEmployees?: boolean | Prisma.Project$teamEmployeesArgs<ExtArgs>;
     statusHistory?: boolean | Prisma.Project$statusHistoryArgs<ExtArgs>;
+    features?: boolean | Prisma.Project$featuresArgs<ExtArgs>;
     _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>;
 }, ExtArgs["result"]["project"]>;
 export type ProjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1432,6 +1582,7 @@ export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
     technologies?: boolean | Prisma.Project$technologiesArgs<ExtArgs>;
     teamEmployees?: boolean | Prisma.Project$teamEmployeesArgs<ExtArgs>;
     statusHistory?: boolean | Prisma.Project$statusHistoryArgs<ExtArgs>;
+    features?: boolean | Prisma.Project$featuresArgs<ExtArgs>;
     _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type ProjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1450,6 +1601,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
         technologies: Prisma.$ProjectTechnologyPayload<ExtArgs>[];
         teamEmployees: Prisma.$ProjectEmployeePayload<ExtArgs>[];
         statusHistory: Prisma.$ProjectStatusHistoryPayload<ExtArgs>[];
+        features: Prisma.$FeaturePayload<ExtArgs>[];
     };
     scalars: runtime.Types.Extensions.GetPayloadResult<{
         id: string;
@@ -1527,6 +1679,7 @@ export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.
     technologies<T extends Prisma.Project$technologiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$technologiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectTechnologyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     teamEmployees<T extends Prisma.Project$teamEmployeesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$teamEmployeesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectEmployeePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     statusHistory<T extends Prisma.Project$statusHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$statusHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectStatusHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
+    features<T extends Prisma.Project$featuresArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$featuresArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeaturePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>;
     catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>;
     finally(onfinally?: (() => void) | undefined | null): runtime.Types.Utils.JsPromise<T>;
@@ -1695,6 +1848,17 @@ export type Project$statusHistoryArgs<ExtArgs extends runtime.Types.Extensions.I
     take?: number;
     skip?: number;
     distinct?: Prisma.ProjectStatusHistoryScalarFieldEnum | Prisma.ProjectStatusHistoryScalarFieldEnum[];
+};
+export type Project$featuresArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.FeatureSelect<ExtArgs> | null;
+    omit?: Prisma.FeatureOmit<ExtArgs> | null;
+    include?: Prisma.FeatureInclude<ExtArgs> | null;
+    where?: Prisma.FeatureWhereInput;
+    orderBy?: Prisma.FeatureOrderByWithRelationInput | Prisma.FeatureOrderByWithRelationInput[];
+    cursor?: Prisma.FeatureWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.FeatureScalarFieldEnum | Prisma.FeatureScalarFieldEnum[];
 };
 export type ProjectDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.ProjectSelect<ExtArgs> | null;

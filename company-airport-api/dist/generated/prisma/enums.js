@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RecommendationStatus = exports.ModernizationReadiness = exports.TechLifecycleState = exports.TechCategory = exports.ProjectStatus = exports.Priority = exports.Department = void 0;
+exports.FeatureReusability = exports.RecommendationStatus = exports.ModernizationReadiness = exports.TechLifecycleState = exports.TechCategory = exports.ProjectStatus = exports.Priority = exports.Department = void 0;
 exports.Department = {
     Engineering: 'Engineering',
     Product: 'Product',
@@ -46,5 +46,10 @@ exports.RecommendationStatus = {
     Accepted: 'Accepted',
     Rejected: 'Rejected',
     Superseded: 'Superseded'
+};
+exports.FeatureReusability = {
+    ReadyForReuse: 'ReadyForReuse',
+    NeedsAdaptation: 'NeedsAdaptation',
+    Internal: 'Internal'
 };
 //# sourceMappingURL=enums.js.map

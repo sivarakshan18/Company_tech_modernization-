@@ -12,13 +12,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.TechnologiesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
+const tech_risk_1 = require("./tech-risk");
 let TechnologiesService = class TechnologiesService {
     prisma;
     constructor(prisma) {
         this.prisma = prisma;
     }
-    findAll() {
-        return this.prisma.technology.findMany({
+    async findAll() {
+        const technologies = await this.prisma.technology.findMany({
             where: { deletedAt: null },
             include: {
                 recommendationsAsCurrent: {
@@ -26,9 +27,24 @@ let TechnologiesService = class TechnologiesService {
                     take: 1,
                     orderBy: { createdAt: 'desc' },
                 },
+                projects: { where: { project: { deletedAt: null } } },
             },
-            orderBy: { name: 'asc' },
+            orderBy: [{ name: 'asc' }, { version: 'asc' }],
         });
+        const versionsByName = new Map();
+        for (const technology of technologies) {
+            versionsByName.set(technology.name, (versionsByName.get(technology.name) ?? 0) + 1);
+        }
+        const now = new Date();
+        return technologies.map((technology) => ({
+            ...technology,
+            risk: (0, tech_risk_1.deriveTechRisk)(technology, now),
+            projectCount: technology.projects.length,
+            duplicate: {
+                isDuplicate: (versionsByName.get(technology.name) ?? 1) > 1,
+                versionsInUse: versionsByName.get(technology.name) ?? 1,
+            },
+        }));
     }
 };
 exports.TechnologiesService = TechnologiesService;

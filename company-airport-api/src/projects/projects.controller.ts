@@ -4,11 +4,14 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   BadRequestException,
 } from '@nestjs/common';
 
 import { isValidProjectStatus } from './dto/update-project-status.dto';
 import type { UpdateProjectStatusDto } from './dto/update-project-status.dto';
+import { isValidReplaceTechnology } from './dto/replace-technology.dto';
+import type { ReplaceTechnologyDto } from './dto/replace-technology.dto';
 import { ProjectsService } from './projects.service';
 
 @Controller('projects')
@@ -28,5 +31,19 @@ export class ProjectsController {
       );
     }
     return this.projectsService.updateStatus(id, body);
+  }
+
+  /** Modernization action — swap a technology on this project for another. */
+  @Post(':id/technologies')
+  replaceTechnology(
+    @Param('id') id: string,
+    @Body() body: ReplaceTechnologyDto,
+  ) {
+    if (!isValidReplaceTechnology(body)) {
+      throw new BadRequestException(
+        'body must contain distinct currentTechnologyId and replacementTechnologyId strings',
+      );
+    }
+    return this.projectsService.replaceTechnology(id, body);
   }
 }

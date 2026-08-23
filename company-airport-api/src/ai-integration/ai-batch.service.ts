@@ -73,10 +73,12 @@ export class AiBatchService {
         securityRating: true,
         reliabilityScore: true,
         lifecycleState: true,
+        eolDate: true,
       },
     });
     if (technologies.length === 0) return;
 
+    const now = new Date();
     const byCategory = new Map<string, typeof technologies>();
     for (const technology of technologies) {
       const peers = byCategory.get(technology.category) ?? [];
@@ -93,6 +95,7 @@ export class AiBatchService {
         securityRating: technology.securityRating,
         reliabilityScore: technology.reliabilityScore,
         lifecycleState: technology.lifecycleState,
+        daysToEol: daysUntil(technology.eolDate, now),
         peers: (byCategory.get(technology.category) ?? [])
           .filter((peer) => peer.id !== technology.id)
           .map((peer) => ({
@@ -137,4 +140,13 @@ export class AiBatchService {
       `Updated modernization scoring for ${results.length} technologie(s).`,
     );
   }
+}
+
+/**
+ * Whole days until a date, or null when there is none. Whole days so a batch run does
+ * not score two technologies against fractionally different clocks.
+ */
+function daysUntil(date: Date | null, now: Date): number | null {
+  if (!date) return null;
+  return Math.round((date.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
 }

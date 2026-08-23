@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.JsonNullValueFilter = exports.NullsOrder = exports.QueryMode = exports.NullableJsonNullValueInput = exports.SortOrder = exports.MetricValueScalarFieldEnum = exports.MetricDefinitionScalarFieldEnum = exports.ProjectEmployeeScalarFieldEnum = exports.ProjectTechnologyScalarFieldEnum = exports.TechnologyRecommendationScalarFieldEnum = exports.TechnologyScalarFieldEnum = exports.ProjectStatusHistoryScalarFieldEnum = exports.ProjectScalarFieldEnum = exports.BusinessCapabilityScalarFieldEnum = exports.EmployeeScalarFieldEnum = exports.TransactionIsolationLevel = exports.ModelName = exports.AnyNull = exports.JsonNull = exports.DbNull = exports.NullTypes = exports.Decimal = void 0;
+exports.JsonNullValueFilter = exports.NullsOrder = exports.QueryMode = exports.NullableJsonNullValueInput = exports.SortOrder = exports.MetricValueScalarFieldEnum = exports.MetricDefinitionScalarFieldEnum = exports.ProjectEmployeeScalarFieldEnum = exports.ProjectTechnologyScalarFieldEnum = exports.FeatureTechnologyScalarFieldEnum = exports.FeatureScalarFieldEnum = exports.TechnologyRecommendationScalarFieldEnum = exports.TechnologyScalarFieldEnum = exports.ProjectStatusHistoryScalarFieldEnum = exports.ProjectScalarFieldEnum = exports.BusinessCapabilityScalarFieldEnum = exports.EmployeeSkillScalarFieldEnum = exports.EmployeeScalarFieldEnum = exports.TransactionIsolationLevel = exports.ModelName = exports.AnyNull = exports.JsonNull = exports.DbNull = exports.NullTypes = exports.Decimal = void 0;
 const runtime = __importStar(require("@prisma/client/runtime/index-browser"));
 exports.Decimal = runtime.Decimal;
 exports.NullTypes = {
@@ -46,11 +46,14 @@ exports.JsonNull = runtime.JsonNull;
 exports.AnyNull = runtime.AnyNull;
 exports.ModelName = {
     Employee: 'Employee',
+    EmployeeSkill: 'EmployeeSkill',
     BusinessCapability: 'BusinessCapability',
     Project: 'Project',
     ProjectStatusHistory: 'ProjectStatusHistory',
     Technology: 'Technology',
     TechnologyRecommendation: 'TechnologyRecommendation',
+    Feature: 'Feature',
+    FeatureTechnology: 'FeatureTechnology',
     ProjectTechnology: 'ProjectTechnology',
     ProjectEmployee: 'ProjectEmployee',
     MetricDefinition: 'MetricDefinition',
@@ -70,10 +73,17 @@ exports.EmployeeScalarFieldEnum = {
     department: 'department',
     team: 'team',
     role: 'role',
-    skills: 'skills',
     experienceYears: 'experienceYears',
     isAvailableForAssignment: 'isAvailableForAssignment',
     deletedAt: 'deletedAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+};
+exports.EmployeeSkillScalarFieldEnum = {
+    id: 'id',
+    employeeId: 'employeeId',
+    name: 'name',
+    proficiency: 'proficiency',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
 };
@@ -126,6 +136,8 @@ exports.TechnologyScalarFieldEnum = {
     securityRating: 'securityRating',
     reliabilityScore: 'reliabilityScore',
     modernizationReadiness: 'modernizationReadiness',
+    eolDate: 'eolDate',
+    latestVersion: 'latestVersion',
     deletedAt: 'deletedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -139,6 +151,24 @@ exports.TechnologyRecommendationScalarFieldEnum = {
     status: 'status',
     createdAt: 'createdAt',
     resolvedAt: 'resolvedAt'
+};
+exports.FeatureScalarFieldEnum = {
+    id: 'id',
+    name: 'name',
+    slug: 'slug',
+    description: 'description',
+    docUrl: 'docUrl',
+    reusabilityStatus: 'reusabilityStatus',
+    projectId: 'projectId',
+    ownerEmployeeId: 'ownerEmployeeId',
+    deletedAt: 'deletedAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+};
+exports.FeatureTechnologyScalarFieldEnum = {
+    featureId: 'featureId',
+    technologyId: 'technologyId',
+    createdAt: 'createdAt'
 };
 exports.ProjectTechnologyScalarFieldEnum = {
     projectId: 'projectId',

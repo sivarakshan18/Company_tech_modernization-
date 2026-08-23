@@ -68,10 +68,12 @@ let AiBatchService = AiBatchService_1 = class AiBatchService {
                 securityRating: true,
                 reliabilityScore: true,
                 lifecycleState: true,
+                eolDate: true,
             },
         });
         if (technologies.length === 0)
             return;
+        const now = new Date();
         const byCategory = new Map();
         for (const technology of technologies) {
             const peers = byCategory.get(technology.category) ?? [];
@@ -86,6 +88,7 @@ let AiBatchService = AiBatchService_1 = class AiBatchService {
             securityRating: technology.securityRating,
             reliabilityScore: technology.reliabilityScore,
             lifecycleState: technology.lifecycleState,
+            daysToEol: daysUntil(technology.eolDate, now),
             peers: (byCategory.get(technology.category) ?? [])
                 .filter((peer) => peer.id !== technology.id)
                 .map((peer) => ({
@@ -137,4 +140,9 @@ exports.AiBatchService = AiBatchService = AiBatchService_1 = __decorate([
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         ai_client_service_1.AiClientService])
 ], AiBatchService);
+function daysUntil(date, now) {
+    if (!date)
+        return null;
+    return Math.round((date.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+}
 //# sourceMappingURL=ai-batch.service.js.map

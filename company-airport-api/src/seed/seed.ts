@@ -31,7 +31,14 @@ async function main() {
         department: 'Engineering' as const,
         team: 'Platform',
         role: 'Staff Engineer',
-        skills: ['TypeScript', 'React', 'WebGL'],
+        skills: {
+          create: [
+            { name: 'TypeScript', proficiency: 5 },
+            { name: 'React', proficiency: 5 },
+            { name: 'WebGL', proficiency: 4 },
+            { name: 'Next.js', proficiency: 4 },
+          ],
+        },
         experienceYears: 8,
         isAvailableForAssignment: true,
       },
@@ -41,7 +48,12 @@ async function main() {
         department: 'Product' as const,
         team: 'Modernization',
         role: 'Product Manager',
-        skills: ['Roadmapping', 'Analytics'],
+        skills: {
+          create: [
+            { name: 'Roadmapping', proficiency: 5 },
+            { name: 'Analytics', proficiency: 4 },
+          ],
+        },
         experienceYears: 6,
         isAvailableForAssignment: false,
       },
@@ -51,7 +63,16 @@ async function main() {
         department: 'Engineering' as const,
         team: 'Payments',
         role: 'Senior Backend Engineer',
-        skills: ['NestJS', 'PostgreSQL', 'Stripe'],
+        skills: {
+          create: [
+            { name: 'NestJS', proficiency: 5 },
+            { name: 'PostgreSQL', proficiency: 4 },
+            { name: 'Stripe', proficiency: 4 },
+            { name: 'React', proficiency: 3 },
+            { name: 'HashiCorp Vault', proficiency: 4 },
+            { name: 'GitHub Actions', proficiency: 3 },
+          ],
+        },
         experienceYears: 5,
         isAvailableForAssignment: true,
       },
@@ -61,7 +82,14 @@ async function main() {
         department: 'DataAi' as const,
         team: 'ML Platform',
         role: 'ML Engineer',
-        skills: ['Python', 'PyTorch', 'MLOps'],
+        skills: {
+          create: [
+            { name: 'Python / PyTorch', proficiency: 5 },
+            { name: 'MLOps', proficiency: 4 },
+            { name: 'AWS', proficiency: 3 },
+            { name: 'PostgreSQL', proficiency: 3 },
+          ],
+        },
         experienceYears: 4,
         isAvailableForAssignment: true,
       },
@@ -71,7 +99,12 @@ async function main() {
         department: 'Design' as const,
         team: 'Payments',
         role: 'Product Designer',
-        skills: ['Figma', 'Design Systems'],
+        skills: {
+          create: [
+            { name: 'Figma', proficiency: 5 },
+            { name: 'Design Systems', proficiency: 5 },
+          ],
+        },
         experienceYears: 7,
         isAvailableForAssignment: false,
       },
@@ -81,7 +114,14 @@ async function main() {
         department: 'Operations' as const,
         team: 'Data Platform',
         role: 'DevOps Engineer',
-        skills: ['AWS', 'Terraform', 'CI/CD'],
+        skills: {
+          create: [
+            { name: 'AWS', proficiency: 5 },
+            { name: 'Terraform', proficiency: 5 },
+            { name: 'GitHub Actions', proficiency: 4 },
+            { name: 'PostgreSQL', proficiency: 3 },
+          ],
+        },
         experienceYears: 9,
         isAvailableForAssignment: true,
       },
@@ -91,7 +131,13 @@ async function main() {
         department: 'Engineering' as const,
         team: 'Legacy Systems',
         role: 'Software Engineer',
-        skills: ['Java', 'Node.js', 'Migration'],
+        skills: {
+          create: [
+            { name: 'Java', proficiency: 4 },
+            { name: 'Node.js 12 Services', proficiency: 3 },
+            { name: 'Migration', proficiency: 4 },
+          ],
+        },
         experienceYears: 3,
         isAvailableForAssignment: false,
       },
@@ -101,7 +147,17 @@ async function main() {
         department: 'DataAi' as const,
         team: 'Data Platform',
         role: 'Data Engineer',
-        skills: ['SQL', 'Airflow', 'dbt'],
+        skills: {
+          create: [
+            { name: 'SQL', proficiency: 5 },
+            { name: 'Airflow', proficiency: 4 },
+            { name: 'dbt', proficiency: 4 },
+            { name: 'PostgreSQL', proficiency: 4 },
+            { name: 'Next.js', proficiency: 3 },
+            { name: 'NestJS', proficiency: 3 },
+            { name: 'GitHub Actions', proficiency: 3 },
+          ],
+        },
         experienceYears: 5,
         isAvailableForAssignment: true,
       },
@@ -113,6 +169,7 @@ async function main() {
     [
       {
         name: 'React',
+        latestVersion: '19.1.0',
         version: '18.2.0',
         category: 'frontend' as const,
         isModern: true,
@@ -149,6 +206,8 @@ async function main() {
       },
       {
         name: 'Node.js 12 Services',
+        eolDate: new Date('2022-04-30'),
+        latestVersion: '22.11.0',
         version: '12.22.0',
         category: 'backend' as const,
         isModern: false,
@@ -161,6 +220,7 @@ async function main() {
       },
       {
         name: 'PostgreSQL',
+        latestVersion: '17.2',
         version: '15.3',
         category: 'database' as const,
         isModern: true,
@@ -197,6 +257,8 @@ async function main() {
       },
       {
         name: 'Jenkins',
+        eolDate: new Date('2026-10-31'),
+        latestVersion: '2.500',
         version: '2.414',
         category: 'devops' as const,
         isModern: false,
@@ -233,6 +295,8 @@ async function main() {
       },
       {
         name: 'jQuery',
+        eolDate: new Date('2021-05-01'),
+        latestVersion: '3.7.1',
         version: '2.1.4',
         category: 'frontend' as const,
         isModern: false,
@@ -242,6 +306,22 @@ async function main() {
         securityRating: 25,
         reliabilityScore: 40,
         modernizationReadiness: 'NeedsUpgrade' as const,
+      },
+      {
+        // Deliberately the same NAME as the supported row above: two versions of one
+        // technology in the estate is the standardization signal the tower reports.
+        name: 'PostgreSQL',
+        version: '12.4',
+        category: 'database' as const,
+        isModern: false,
+        modernizationScore: 0.34,
+        healthPct: 46,
+        lifecycleState: 'Deprecated' as const,
+        securityRating: 41,
+        reliabilityScore: 58,
+        modernizationReadiness: 'NeedsUpgrade' as const,
+        eolDate: new Date('2024-11-14'),
+        latestVersion: '17.2',
       },
     ].map((t) => prisma.technology.create({ data: t })),
   );
@@ -257,6 +337,7 @@ async function main() {
     githubActions,
     vault,
     jquery,
+    postgresLegacy,
   ] = technologies;
 
   await prisma.technologyRecommendation.createMany({
@@ -278,6 +359,12 @@ async function main() {
         recommendedTechnologyId: react.id,
         rationale: 'Replace jQuery views with the React component library.',
         confidenceScore: 0.9,
+      },
+      {
+        currentTechnologyId: postgresLegacy.id,
+        recommendedTechnologyId: postgres.id,
+        rationale: 'Consolidate onto one supported PostgreSQL major version.',
+        confidenceScore: 0.88,
       },
     ],
   });
@@ -340,7 +427,13 @@ async function main() {
       businessCriticalityRating: 3,
       projectManagerId: marcus.id,
       businessCapabilityId: modernizationCapability.id,
-      technologyIds: [jquery.id, nodeLegacy.id, jenkins.id, aws.id],
+      technologyIds: [
+        jquery.id,
+        nodeLegacy.id,
+        jenkins.id,
+        aws.id,
+        postgresLegacy.id,
+      ],
       teamEmployeeIds: [marcus.id, sofia.id],
     },
     {
@@ -367,8 +460,11 @@ async function main() {
     },
   ];
 
+  const createdProjects: Record<string, string> = {};
+
   for (const { technologyIds, teamEmployeeIds, ...data } of projects) {
     const project = await prisma.project.create({ data });
+    createdProjects[data.code] = project.id;
 
     await prisma.projectStatusHistory.create({
       data: {
@@ -389,6 +485,111 @@ async function main() {
       data: teamEmployeeIds.map((employeeId) => ({
         projectId: project.id,
         employeeId,
+      })),
+    });
+  }
+
+  // ── Reusable feature catalog (the Feature Hangar) ────────────────────
+  // Each row is a capability already shipped by one project, catalogued so another
+  // team finds it instead of rebuilding it — hence a real owner to contact.
+  const features = [
+    {
+      name: 'Fingerprint Authentication',
+      slug: 'fingerprint-authentication',
+      description:
+        'Biometric login flow with device-key fallback, already through security review.',
+      reusabilityStatus: 'ReadyForReuse' as const,
+      projectCode: 'PRJ-PAY-01',
+      ownerEmployeeId: priya.id,
+      docUrl: 'https://wiki.example.com/payments/fingerprint-auth',
+      technologyIds: [react.id, nestjs.id, vault.id],
+    },
+    {
+      name: 'Idempotent Payment Retry',
+      slug: 'idempotent-payment-retry',
+      description:
+        'Exactly-once retry wrapper for third-party payment calls, with a replay ledger.',
+      reusabilityStatus: 'ReadyForReuse' as const,
+      projectCode: 'PRJ-PAY-01',
+      ownerEmployeeId: priya.id,
+      docUrl: 'https://wiki.example.com/payments/idempotent-retry',
+      technologyIds: [nestjs.id, postgres.id],
+    },
+    {
+      name: 'Recommendation Feedback Loop',
+      slug: 'recommendation-feedback-loop',
+      description:
+        'Captures accept/reject signals and feeds them back into model retraining.',
+      reusabilityStatus: 'NeedsAdaptation' as const,
+      projectCode: 'PRJ-AI-01',
+      ownerEmployeeId: daniel.id,
+      docUrl: 'https://wiki.example.com/ai/feedback-loop',
+      technologyIds: [pytorch.id, postgres.id],
+    },
+    {
+      name: 'Model Drift Monitor',
+      slug: 'model-drift-monitor',
+      description:
+        'Scheduled job comparing live inference distributions against the training baseline.',
+      reusabilityStatus: 'ReadyForReuse' as const,
+      projectCode: 'PRJ-AI-01',
+      ownerEmployeeId: daniel.id,
+      docUrl: 'https://wiki.example.com/ai/drift-monitor',
+      technologyIds: [pytorch.id, aws.id],
+    },
+    {
+      name: 'Incremental Data Sync',
+      slug: 'incremental-data-sync',
+      description:
+        'Change-data-capture pipeline moving warehouse deltas without full reloads.',
+      reusabilityStatus: 'ReadyForReuse' as const,
+      projectCode: 'PRJ-DATA-01',
+      ownerEmployeeId: james.id,
+      docUrl: 'https://wiki.example.com/data/incremental-sync',
+      technologyIds: [postgres.id, aws.id, githubActions.id],
+    },
+    {
+      name: 'Self-Service Report Builder',
+      slug: 'self-service-report-builder',
+      description:
+        'Drag-and-drop report composer over the shared semantic layer.',
+      reusabilityStatus: 'NeedsAdaptation' as const,
+      projectCode: 'PRJ-DATA-01',
+      ownerEmployeeId: tomas.id,
+      docUrl: 'https://wiki.example.com/data/report-builder',
+      technologyIds: [nextjs.id, nestjs.id],
+    },
+    {
+      name: 'Legacy Session Bridge',
+      slug: 'legacy-session-bridge',
+      description:
+        'Translates legacy cookie sessions to JWT so old and new stacks run side by side.',
+      reusabilityStatus: 'Internal' as const,
+      projectCode: 'PRJ-MOD-01',
+      ownerEmployeeId: sofia.id,
+      technologyIds: [jquery.id, nodeLegacy.id],
+    },
+    {
+      name: 'Batch Migration Runner',
+      slug: 'batch-migration-runner',
+      description:
+        'Resumable, checkpointed runner for large table migrations with dry-run mode.',
+      reusabilityStatus: 'ReadyForReuse' as const,
+      projectCode: 'PRJ-MOD-01',
+      ownerEmployeeId: sofia.id,
+      docUrl: 'https://wiki.example.com/modernization/batch-runner',
+      technologyIds: [postgresLegacy.id, jenkins.id],
+    },
+  ];
+
+  for (const { projectCode, technologyIds, ...data } of features) {
+    const feature = await prisma.feature.create({
+      data: { ...data, projectId: createdProjects[projectCode] },
+    });
+    await prisma.featureTechnology.createMany({
+      data: technologyIds.map((technologyId) => ({
+        featureId: feature.id,
+        technologyId,
       })),
     });
   }

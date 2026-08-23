@@ -1,36 +1,38 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProjectStatusDto } from './dto/update-project-status.dto';
+import { ReplaceTechnologyDto } from './dto/replace-technology.dto';
 export declare class ProjectsService {
     private readonly prisma;
     constructor(prisma: PrismaService);
-    findAll(): import("../generated/prisma/internal/prismaNamespace").PrismaPromise<({
+    findAll(): Promise<{
+        skillGap: import("./skill-gap").SkillGap;
+        readiness: import("./readiness").Readiness;
         businessCapability: {
-            id: string;
             name: string;
+            id: string;
             createdAt: Date;
             updatedAt: Date;
-            slug: string;
             description: string | null;
+            slug: string;
         } | null;
         projectManager: {
-            id: string;
             name: string;
             email: string;
-            avatarUrl: string | null;
             department: import("../generated/prisma/enums").Department;
             team: string;
             role: string;
-            skills: string[];
             experienceYears: number;
             isAvailableForAssignment: boolean;
+            avatarUrl: string | null;
+            id: string;
             deletedAt: Date | null;
             createdAt: Date;
             updatedAt: Date;
         } | null;
         technologies: ({
             technology: {
-                id: string;
                 name: string;
+                id: string;
                 deletedAt: Date | null;
                 createdAt: Date;
                 updatedAt: Date;
@@ -44,27 +46,52 @@ export declare class ProjectsService {
                 securityRating: number;
                 reliabilityScore: number;
                 modernizationReadiness: import("../generated/prisma/enums").ModernizationReadiness;
+                eolDate: Date | null;
+                latestVersion: string | null;
             };
         } & {
-            createdAt: Date;
             projectId: string;
+            createdAt: Date;
             technologyId: string;
         })[];
-        teamEmployees: {
+        teamEmployees: ({
+            employee: {
+                skills: {
+                    name: string;
+                    proficiency: number;
+                    id: string;
+                    createdAt: Date;
+                    updatedAt: Date;
+                    employeeId: string;
+                }[];
+            } & {
+                name: string;
+                email: string;
+                department: import("../generated/prisma/enums").Department;
+                team: string;
+                role: string;
+                experienceYears: number;
+                isAvailableForAssignment: boolean;
+                avatarUrl: string | null;
+                id: string;
+                deletedAt: Date | null;
+                createdAt: Date;
+                updatedAt: Date;
+            };
+        } & {
             projectId: string;
-            employeeId: string;
-            assignedAt: Date;
-            unassignedAt: Date | null;
             roleOnProject: string | null;
-        }[];
-    } & {
-        id: string;
+            employeeId: string;
+            unassignedAt: Date | null;
+            assignedAt: Date;
+        })[];
         name: string;
+        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         code: string;
+        description: string | null;
         status: import("../generated/prisma/enums").ProjectStatus;
         priority: import("../generated/prisma/enums").Priority;
         startDate: Date;
@@ -76,15 +103,115 @@ export declare class ProjectsService {
         businessCriticalityRating: number;
         projectManagerId: string | null;
         businessCapabilityId: string | null;
-    })[]>;
+    }[]>;
     updateStatus(id: string, dto: UpdateProjectStatusDto): Promise<{
-        id: string;
         name: string;
+        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         code: string;
+        description: string | null;
+        status: import("../generated/prisma/enums").ProjectStatus;
+        priority: import("../generated/prisma/enums").Priority;
+        startDate: Date;
+        targetDate: Date;
+        actualDeliveryDate: Date | null;
+        predictedDeliveryDate: Date | null;
+        completionPct: number;
+        healthScore: number;
+        businessCriticalityRating: number;
+        projectManagerId: string | null;
+        businessCapabilityId: string | null;
+    }>;
+    replaceTechnology(id: string, dto: ReplaceTechnologyDto): Promise<{
+        skillGap: import("./skill-gap").SkillGap;
+        readiness: import("./readiness").Readiness;
+        businessCapability: {
+            name: string;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            description: string | null;
+            slug: string;
+        } | null;
+        projectManager: {
+            name: string;
+            email: string;
+            department: import("../generated/prisma/enums").Department;
+            team: string;
+            role: string;
+            experienceYears: number;
+            isAvailableForAssignment: boolean;
+            avatarUrl: string | null;
+            id: string;
+            deletedAt: Date | null;
+            createdAt: Date;
+            updatedAt: Date;
+        } | null;
+        technologies: ({
+            technology: {
+                name: string;
+                id: string;
+                deletedAt: Date | null;
+                createdAt: Date;
+                updatedAt: Date;
+                version: string;
+                category: import("../generated/prisma/enums").TechCategory;
+                logoUrl: string | null;
+                isModern: boolean;
+                modernizationScore: number;
+                healthPct: number;
+                lifecycleState: import("../generated/prisma/enums").TechLifecycleState;
+                securityRating: number;
+                reliabilityScore: number;
+                modernizationReadiness: import("../generated/prisma/enums").ModernizationReadiness;
+                eolDate: Date | null;
+                latestVersion: string | null;
+            };
+        } & {
+            projectId: string;
+            createdAt: Date;
+            technologyId: string;
+        })[];
+        teamEmployees: ({
+            employee: {
+                skills: {
+                    name: string;
+                    proficiency: number;
+                    id: string;
+                    createdAt: Date;
+                    updatedAt: Date;
+                    employeeId: string;
+                }[];
+            } & {
+                name: string;
+                email: string;
+                department: import("../generated/prisma/enums").Department;
+                team: string;
+                role: string;
+                experienceYears: number;
+                isAvailableForAssignment: boolean;
+                avatarUrl: string | null;
+                id: string;
+                deletedAt: Date | null;
+                createdAt: Date;
+                updatedAt: Date;
+            };
+        } & {
+            projectId: string;
+            roleOnProject: string | null;
+            employeeId: string;
+            unassignedAt: Date | null;
+            assignedAt: Date;
+        })[];
+        name: string;
+        id: string;
+        deletedAt: Date | null;
+        createdAt: Date;
+        updatedAt: Date;
+        code: string;
+        description: string | null;
         status: import("../generated/prisma/enums").ProjectStatus;
         priority: import("../generated/prisma/enums").Priority;
         startDate: Date;

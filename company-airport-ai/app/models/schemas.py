@@ -39,6 +39,10 @@ class RecommendationRequest(BaseModel):
     security_rating: float
     reliability_score: float
     lifecycle_state: str
+    # Days until vendor end-of-support; negative once passed, None when the technology
+    # has no published EOL. Supplied by the caller because the AI service has no clock
+    # authority over the catalog — the API derives it from Technology.eolDate.
+    days_to_eol: int | None = None
     # Other technologies in the same TechCategory, supplied by the caller's catalog —
     # the AI service has no DB access of its own, so replacement candidates must be
     # passed in rather than looked up.

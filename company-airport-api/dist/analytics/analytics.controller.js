@@ -8,6 +8,9 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AnalyticsController = void 0;
 const common_1 = require("@nestjs/common");
@@ -20,6 +23,13 @@ let AnalyticsController = class AnalyticsController {
     overview() {
         return this.analyticsService.overview();
     }
+    trends(keys) {
+        const parsed = keys
+            ?.split(',')
+            .map((key) => key.trim())
+            .filter(Boolean);
+        return this.analyticsService.trends(parsed);
+    }
 };
 exports.AnalyticsController = AnalyticsController;
 __decorate([
@@ -28,6 +38,13 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "overview", null);
+__decorate([
+    (0, common_1.Get)('trends'),
+    __param(0, (0, common_1.Query)('keys')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], AnalyticsController.prototype, "trends", null);
 exports.AnalyticsController = AnalyticsController = __decorate([
     (0, common_1.Controller)('analytics'),
     __metadata("design:paramtypes", [analytics_service_1.AnalyticsService])

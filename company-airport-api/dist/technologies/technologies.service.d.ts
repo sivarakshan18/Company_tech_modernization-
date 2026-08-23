@@ -2,7 +2,18 @@ import { PrismaService } from '../prisma/prisma.service';
 export declare class TechnologiesService {
     private readonly prisma;
     constructor(prisma: PrismaService);
-    findAll(): import("../generated/prisma/internal/prismaNamespace").PrismaPromise<({
+    findAll(): Promise<{
+        risk: import("./tech-risk").TechRisk;
+        projectCount: number;
+        duplicate: {
+            isDuplicate: boolean;
+            versionsInUse: number;
+        };
+        projects: {
+            projectId: string;
+            createdAt: Date;
+            technologyId: string;
+        }[];
         recommendationsAsCurrent: {
             id: string;
             createdAt: Date;
@@ -13,9 +24,8 @@ export declare class TechnologiesService {
             confidenceScore: number | null;
             resolvedAt: Date | null;
         }[];
-    } & {
-        id: string;
         name: string;
+        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
@@ -29,5 +39,7 @@ export declare class TechnologiesService {
         securityRating: number;
         reliabilityScore: number;
         modernizationReadiness: import("../generated/prisma/enums").ModernizationReadiness;
-    })[]>;
+        eolDate: Date | null;
+        latestVersion: string | null;
+    }[]>;
 }

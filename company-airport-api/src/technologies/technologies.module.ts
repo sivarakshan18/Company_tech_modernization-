@@ -8,5 +8,6 @@ import { TechnologiesService } from './technologies.service';
   imports: [PrismaModule],
   controllers: [TechnologiesController],
   providers: [TechnologiesService],
+  exports: [TechnologiesService],
 })
 export class TechnologiesModule {}

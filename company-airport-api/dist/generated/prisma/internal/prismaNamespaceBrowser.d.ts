@@ -12,11 +12,14 @@ export declare const JsonNull: import("@prisma/client-runtime-utils").JsonNullCl
 export declare const AnyNull: import("@prisma/client-runtime-utils").AnyNullClass;
 export declare const ModelName: {
     readonly Employee: "Employee";
+    readonly EmployeeSkill: "EmployeeSkill";
     readonly BusinessCapability: "BusinessCapability";
     readonly Project: "Project";
     readonly ProjectStatusHistory: "ProjectStatusHistory";
     readonly Technology: "Technology";
     readonly TechnologyRecommendation: "TechnologyRecommendation";
+    readonly Feature: "Feature";
+    readonly FeatureTechnology: "FeatureTechnology";
     readonly ProjectTechnology: "ProjectTechnology";
     readonly ProjectEmployee: "ProjectEmployee";
     readonly MetricDefinition: "MetricDefinition";
@@ -38,7 +41,6 @@ export declare const EmployeeScalarFieldEnum: {
     readonly department: "department";
     readonly team: "team";
     readonly role: "role";
-    readonly skills: "skills";
     readonly experienceYears: "experienceYears";
     readonly isAvailableForAssignment: "isAvailableForAssignment";
     readonly deletedAt: "deletedAt";
@@ -46,6 +48,15 @@ export declare const EmployeeScalarFieldEnum: {
     readonly updatedAt: "updatedAt";
 };
 export type EmployeeScalarFieldEnum = (typeof EmployeeScalarFieldEnum)[keyof typeof EmployeeScalarFieldEnum];
+export declare const EmployeeSkillScalarFieldEnum: {
+    readonly id: "id";
+    readonly employeeId: "employeeId";
+    readonly name: "name";
+    readonly proficiency: "proficiency";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type EmployeeSkillScalarFieldEnum = (typeof EmployeeSkillScalarFieldEnum)[keyof typeof EmployeeSkillScalarFieldEnum];
 export declare const BusinessCapabilityScalarFieldEnum: {
     readonly id: "id";
     readonly name: "name";
@@ -98,6 +109,8 @@ export declare const TechnologyScalarFieldEnum: {
     readonly securityRating: "securityRating";
     readonly reliabilityScore: "reliabilityScore";
     readonly modernizationReadiness: "modernizationReadiness";
+    readonly eolDate: "eolDate";
+    readonly latestVersion: "latestVersion";
     readonly deletedAt: "deletedAt";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
@@ -114,6 +127,26 @@ export declare const TechnologyRecommendationScalarFieldEnum: {
     readonly resolvedAt: "resolvedAt";
 };
 export type TechnologyRecommendationScalarFieldEnum = (typeof TechnologyRecommendationScalarFieldEnum)[keyof typeof TechnologyRecommendationScalarFieldEnum];
+export declare const FeatureScalarFieldEnum: {
+    readonly id: "id";
+    readonly name: "name";
+    readonly slug: "slug";
+    readonly description: "description";
+    readonly docUrl: "docUrl";
+    readonly reusabilityStatus: "reusabilityStatus";
+    readonly projectId: "projectId";
+    readonly ownerEmployeeId: "ownerEmployeeId";
+    readonly deletedAt: "deletedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type FeatureScalarFieldEnum = (typeof FeatureScalarFieldEnum)[keyof typeof FeatureScalarFieldEnum];
+export declare const FeatureTechnologyScalarFieldEnum: {
+    readonly featureId: "featureId";
+    readonly technologyId: "technologyId";
+    readonly createdAt: "createdAt";
+};
+export type FeatureTechnologyScalarFieldEnum = (typeof FeatureTechnologyScalarFieldEnum)[keyof typeof FeatureTechnologyScalarFieldEnum];
 export declare const ProjectTechnologyScalarFieldEnum: {
     readonly projectId: "projectId";
     readonly technologyId: "technologyId";

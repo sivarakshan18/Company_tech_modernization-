@@ -19,6 +19,7 @@ exports.ProjectsModule = ProjectsModule = __decorate([
         imports: [prisma_module_1.PrismaModule],
         controllers: [projects_controller_1.ProjectsController],
         providers: [projects_service_1.ProjectsService],
+        exports: [projects_service_1.ProjectsService],
     })
 ], ProjectsModule);
 //# sourceMappingURL=projects.module.js.map

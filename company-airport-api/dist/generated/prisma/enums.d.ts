@@ -51,3 +51,9 @@ export declare const RecommendationStatus: {
     readonly Superseded: "Superseded";
 };
 export type RecommendationStatus = (typeof RecommendationStatus)[keyof typeof RecommendationStatus];
+export declare const FeatureReusability: {
+    readonly ReadyForReuse: "ReadyForReuse";
+    readonly NeedsAdaptation: "NeedsAdaptation";
+    readonly Internal: "Internal";
+};
+export type FeatureReusability = (typeof FeatureReusability)[keyof typeof FeatureReusability];

@@ -33,6 +33,9 @@ export interface PrismaClient<in LogOpts extends Prisma.LogLevel = never, in out
     get employee(): Prisma.EmployeeDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
+    get employeeSkill(): Prisma.EmployeeSkillDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
     get businessCapability(): Prisma.BusinessCapabilityDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
@@ -46,6 +49,12 @@ export interface PrismaClient<in LogOpts extends Prisma.LogLevel = never, in out
         omit: OmitOpts;
     }>;
     get technologyRecommendation(): Prisma.TechnologyRecommendationDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get feature(): Prisma.FeatureDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get featureTechnology(): Prisma.FeatureTechnologyDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
     get projectTechnology(): Prisma.ProjectTechnologyDelegate<ExtArgs, {

@@ -34,6 +34,8 @@ export interface RecommendationInput {
   securityRating: number;
   reliabilityScore: number;
   lifecycleState: string;
+  /** Days until vendor end-of-support; negative once passed, null when unpublished. */
+  daysToEol: number | null;
   peers: RecommendationPeerInput[];
 }
 
@@ -108,6 +110,7 @@ export class AiClientService {
           security_rating: input.securityRating,
           reliability_score: input.reliabilityScore,
           lifecycle_state: input.lifecycleState,
+          days_to_eol: input.daysToEol,
           peers: input.peers.map((peer) => ({
             id: peer.id,
             name: peer.name,

@@ -20,14 +20,14 @@ AERIS/
 ├── company-airport/
 │   ├── app/(experience)/            # route group hosting the 3D experience (maps to `/`)
 │   ├── components/
-│   │   ├── experience/              # 'use client' root, next/dynamic({ssr:false}) Canvas wrapper
 │   │   ├── scene/                   # Airport (ground), Airfield (runway/taxiways/aprons), AirfieldLighting,
 │   │   │                            #   Terminal + CheckInDesks, ControlTower, DepartureBoardStructure,
 │   │   │                            #   FuelFarm, UpgradeHangar, JetBridges,
 │   │   │                            #   EmployeeCrowd + QueueBarriers (the check-in queue),
 │   │   │                            #   StadiumLights, RoofTrim, Trees,
 │   │   │                            #   AircraftInstances, ExplodedAircraft, DestinationBeacon
-│   │   ├── experience/              # SceneCanvas, CameraDirector, PanControls, ExposureSync, ShadowFocus
+│   │   ├── experience/              # 'use client' root + ssr:false Canvas wrapper: ExperienceRoot, SceneCanvas,
+│   │   │                            #   CameraDirector, PanControls, ExposureSync, ShadowFocus
 │   │   ├── hud/                     # CheckInPanel, FlightDetailsPanel, FlightBreakdownPanel, DepartureBoardPanel,
 │   │   │                            #   DashboardPanel, RefuelPanel, OpsToolbar, StatusCluster, LegendPanel,
 │   │   │                            #   ClearanceBanner
@@ -37,7 +37,7 @@ AERIS/
 │   │                                #   airfieldMarkings, airframeGeometry, personModel, fittedModel,
 │   │                                #   aircraftLayout, cameraKeyframes, departureLayout,
 │   │                                #   explodedAircraftLayout, checkInLayout, palette, sceneTheme,
-│   │                                #   personModel, dragGesture
+│   │                                #   dragGesture
 │   ├── lib/{api,gsap,hud}/          # typed NestJS API client + adapters, GSAP timeline factories, HUD helpers
 │   ├── types/                       # shared TS interfaces (still Flight-named — see Data model below)
 │   ├── scripts/                     # generate-glb-assets, compress-glb-assets, normalize-aircraft-model,
@@ -159,7 +159,7 @@ what keeps the nine steps in agreement with the layout when the layout moves.
 | 3. Our Flights | `gateApron` | Project name labels | Instanced fleet parked nose-in; camera distance fitted to the fleet size; hover→`hoveredFlightId` |
 | 4. Select Flight | `heroStand` | Start/Target Date, Progress, Priority | Selected aircraft de-instanced, scaled by `HERO_SCALE`, and **towed** from its gate to the isolated hero stand |
 | 5. Flight Breakdown | `heroStand` | Tech-to-part labels | GSAP-tweened `explodeAmount`; camera orbits the hero stand |
-| 6. Departure Board | `departureBoard` | All projects: status, progress, ETA | A real board on the airside plaza, with live status rows on its face |
+| 6. Departure Board | `departureBoard` | Project, status, progress, gate, predicted — **on the board itself** | The physical board IS the interface: a canvas-texture face carries the live rows, each row is clickable, and picking one selects the project (highlighting its parked aircraft) and opens the small `ProjectContextPanel` **without leaving the step** |
 | 7. Control Tower | `controlTower` | 2D analytics dashboard | Canvas opacity crossfade to DOM dashboard (canvas stays mounted) |
 | 8. Refuel & Upgrade | `servicePad` | Part/tech picker | Aircraft taxis to the service stand in front of the upgrade hangar; part highlight on hover |
 | 9. Takeoff & Destination | — (follows the aircraft) | — | Push back, taxi to Alpha, backtrack, line up on runway 27, roll west, climb out; chase camera easing into a pull-back over the whole airport |
@@ -189,134 +189,228 @@ drives the zone-fitted shadow camera in `components/experience/ShadowFocus.tsx`.
 
 ## Roadmap
 
-1. **App Foundation** ✅ — Zustand/TS models in `company-airport`; `company-airport-api`/`company-airport-ai` scaffolded as siblings.
-2. **3D Foundation** ✅ — R3F `<Canvas>` (client-only, `next/dynamic({ssr:false})`), camera, lighting, primitive placeholders for airport/terminal/tarmac.
-3. **Steps 1 & 2** ✅ — cinematic open, terminal instanced-employee crowd + Check-In HUD panel. `CameraDirector` (`components/experience/CameraDirector.tsx`) and `EmployeeCrowd` (`components/scene/EmployeeCrowd.tsx`) are the reusable pieces later phases build on.
-4. **Steps 3 & 4** ✅ — tarmac instanced aircraft, project labels, camera lock + Flight Details panel wired to real (mock) `Flight` data.
-5. **Step 5** ✅ — exploded-view mechanics: GLTF part convention, explode tween, tech-to-part labeling (signature interaction).
-6. **Steps 6 & 7** ✅ — Departure Board list, Control Tower canvas↔dashboard crossfade.
-   - **Depth pass** (post-Phase 6): steps 0–4 got a substantial visual/data-model enrichment beyond the original Phase 2–5 scope — procedural (non-primitive) terminal/tarmac/aircraft geometry, the cyan/emerald/coral/amber design-token palette, floating 3D status anchors with gate/progress/status telemetry, camera focus-dim on select, category-keyed exploded-part placement (`PART_SLOT_BY_TECH_CATEGORY`) with neon hover outlines, and a persistent Technology detail card. Still frontend-only mock data at the time. Steps 5–8 (Departure Board onward) were explicitly out of scope for this pass.
-7. **Steps 8 & 9** ✅ — Refuel/upgrade picker (`RefuelPanel` — the selected aircraft's tech-stack list with 3D hover-sync, same as `FlightBreakdownPanel`'s pattern, plus a "queue upgrade" affordance on deprecated tech; this is local, session-only UI state in `uiOverlaySlice.queuedUpgrades` since no backend upgrade endpoint exists yet), data-driven taxi/takeoff speed (`lib/three/departureLayout.ts`'s `computeDepartureProgress`/`computeDepartureSpeed`, driven by `Flight.velocityScore`, clamped defensively), and destination arrivals (deterministic per-flight destination point, a chase-then-pullback camera in `CameraDirector`, and a `DestinationBeacon` arrival marker that brightens as the flight approaches).
-8. **Backend & DB Integration** ✅ — NestJS modules live against PostgreSQL/Prisma, frontend switches from mock to real API.
-   - **Real-domain schema reframe** ✅ (pre-Phase-8 groundwork) — `company-airport-api/prisma/schema.prisma` was rebuilt from the original `Flight`-named, visualization-coupled model to the real-domain schema in Data model above (no airport/aircraft/passenger/runway/gate/fuel tables, no duplicated technology-version strings, status history preserved, metrics as time-series, `completionPct`/`healthScore` stored with "speed" left as a read-time derivation). Migration `20260821000000_real_domain_schema` applied locally.
-   - **NestJS feature modules** ✅ — `EmployeesModule` (`GET /employees`), `ProjectsModule` (`GET /projects`, `PATCH /projects/:id/status` writing a paired `ProjectStatusHistory` row), `TechnologiesModule` (`GET /technologies`, including each tech's pending `TechnologyRecommendation`), `AnalyticsModule` (`GET /analytics/overview`, latest `MetricValue` per `MetricDefinition`). All four live in `src/<name>/` and are registered in `AppModule`; `main.ts` calls `app.enableCors()` since the frontend may fetch from a different origin/port. No `class-validator` dependency was added — DTO validation is a manual runtime check (see `projects/dto/update-project-status.dto.ts`'s `isValidProjectStatus`) since the project doesn't otherwise use `ValidationPipe`.
-   - **Seed script** ✅ — `company-airport-api/src/seed/seed.ts` (run via `npm run db:seed`, which does `nest build && node dist/seed/seed.js`) seeds 4 `BusinessCapability` rows, 8 employees, 11 technologies (+ 3 `TechnologyRecommendation`s), 4 projects (each with an initial `ProjectStatusHistory` row, `ProjectTechnology`/`ProjectEmployee` joins), and 2 `MetricDefinition`s with sample `MetricValue` time series — deliberately mirroring the old mock-data fixture's names/numbers so the visual result is unchanged from Phase 1–7, just now DB-backed. The seed script lives under `src/seed/`, not top-level `prisma/`, for the same rootDir reason `prisma.config.ts` is excluded from `tsconfig.build.json` (see Gotchas) — anything outside `src/` that needs the generated Prisma client must either be excluded from the build or moved inside `src/`.
-   - **Frontend wiring** ✅ — `company-airport/lib/api/client.ts` now does real `fetch()` calls (`cache: 'no-store'`, since it runs in the Server Component at `app/(experience)/page.tsx`) against `API_BASE_URL` (`.env.local`, defaults to `http://localhost:3001`) instead of returning `mockData.ts` fixtures (deleted — nothing else imported it). `lib/api/adapters.ts` holds the `ApiProject`/`ApiEmployee`/`ApiTechnology` → `Flight`/`Employee`/`Technology` translation: enum relabeling (Prisma's `@map` only renames the *database* column value, not the JSON the API returns, so `DataAi`→`"Data/AI"`, `aiMl`→`"ai-ml"`, `NeedsUpgrade`→`"Needs Upgrade"` must be mapped explicitly), a `ProjectStatus`→`FlightStatus` semantic mapping (`Planning`→`Boarding`, `OnTrack`→`OnTime`, `Active`→`Departed`, `Delivered`→`Arrived`, `AtRisk`/`Delayed` pass through), and the hash-from-`id` presentation fields (`gate`/`aircraftType`/`destinationCity`/`parkingSlotPosition`) computed via a new shared `lib/hash.ts` (`departureLayout.ts`'s private hash was promoted there since two files now need it). `techSlotId` is simply set to `technologyId` — it only needs to be a stable unique key per mapping for React keys/hover-sync, since part *position* is resolved from the technology's `category` via `PART_SLOT_BY_TECH_CATEGORY`, not from `techSlotId` itself.
-9. **AI Integration** ✅ — FastAPI velocity/recommendation endpoints, NestJS scheduled batch job wiring.
-   - **FastAPI scoring** ✅ — `app/services/velocity.py`'s `predict_velocity` is real deterministic scoring now (previously a stub always returning `velocity_score=1.0`): it compares actual `progress_pct` against the linear-schedule expectation between `start_date`/`target_date` to derive a `velocity_score` (clamped `[0.2, 2.0]`), then projects an `eta` from the observed daily progress rate (100% progress short-circuits to `eta=today`, `velocity_score=2.0`). `app/services/recommendations.py`'s `score_technology` derives `modernization_score` from a weighted read of the technology's own `health_pct`/`security_rating`/`reliability_score` plus a `Deprecated` lifecycle penalty and `is_modern` bonus, and only recommends a same-category peer as a replacement when the score is below `MODERNIZATION_THRESHOLD` (0.6) *and* the caller supplied at least one peer with `is_modern=true` — the AI service has no DB access, so replacement candidates must be passed in on each request, not looked up. The `/recommendations` router changed from a single-item POST to a batch shape (`{items: [...]} -> {results: [...]}`), matching `/predict/velocity`'s batch shape, since the NestJS batch scores every technology in one call.
-   - **NestJS `AiIntegrationModule`** ✅ — `src/ai-integration/`: `AiClientService` (plain `fetch()` against `AI_SERVICE_URL`, no `@nestjs/axios`/queue — matches the "avoid premature infra" guidance) and `AiBatchService` (`@Cron(CronExpression.EVERY_30_MINUTES)`, added via the new `@nestjs/schedule` dependency and `ScheduleModule.forRoot()` in `AppModule`). Each run: (1) fetches every non-`Delivered`, non-deleted `Project`, calls `/predict/velocity`, writes `healthScore`/`predictedDeliveryDate` back — no status changes, so no `ProjectStatusHistory` write is needed here; (2) fetches every non-deleted `Technology` grouped by `category`, calls `/recommendations` with each tech's same-category peers, writes `modernizationScore` back, and creates a `TechnologyRecommendation` row only when none is already `Pending` for that exact (current, recommended) pair — reruns don't pile up duplicate recommendations.
-   - **Manual trigger** ✅ — `src/ai-integration/run-batch-once.ts` (run via `npm run ai:batch`, which does `nest build && node dist/ai-integration/run-batch-once.js`) boots a standalone Nest application context (`NestFactory.createApplicationContext`, no HTTP listener) and calls `AiBatchService.runBatch()` once — the same pattern as `src/seed/seed.ts` — so the batch can be exercised on demand instead of waiting for the real 30-minute interval. `company-airport-ai` must already be running (`AI_SERVICE_URL`, `.env`, defaults to `http://localhost:8000`) or the trigger throws.
-10. **Visual Polish** ✅ (scoped) — swap primitives for final compressed GLB assets, lighting/particle pass.
-    - **Scope note**: this repo has no 3D-art pipeline (no Blender/modeling tool, no artist-authored source files), so "final compressed GLB assets" means real, valid, Meshopt-compressed `.glb` files generated by baking the existing procedural primitive geometry — not new artwork. Only *static, non-data-driven* geometry was converted: the aircraft airframe shell (fuselage/tailFin/wings — shared by `AircraftInstances`' instanced fleet and `ExplodedAircraft`'s base body), the terminal building shell, and the control tower (fully static). The per-project exploded tech parts (`lib/three/explodedAircraftLayout.ts`) and the terminal's per-flight departure-screen status bars stay procedural on purpose — their count/position/color is driven by live `Flight`/`Technology` data per project, which doesn't fit a fixed-hierarchy GLB, and rearchitecting that data-driven mechanic wasn't asked for.
-    - **Generator pipeline** — `company-airport/scripts/generate-glb-assets.mjs` (run via `npm run models:generate`, which also runs `scripts/compress-glb-assets.mjs`) constructs the static geometry in three.js, exports via `GLTFExporter`, then Meshopt-compresses via `@gltf-transform/cli`. Output lands in `public/models/`: `aircraft-airframe.glb`, `terminal.glb`, `control-tower.glb`, plus the replaceable `checkin-desk.glb` placeholder (see Third-party asset slot below). Node names in each GLB (`fuselage`, `tailFin`, `wingLeft`, `wingRight`; `shell`, `roofline`, `glazedBand`, `signageBand`, `screenBackingGroup`/`screenBacking`, `floorGuide0-2` — the `desk*` nodes moved out to `checkin-desk.glb`, which is looked up by scene graph rather than by node name; `towerBase`, `towerTop`, `towerBeacon`) are looked up by name at runtime via `useGLTF`'s `nodes` map — renaming a mesh in the generator script without updating the consuming component (or vice versa) breaks the lookup silently (`nodes[name]` is `undefined`). The generator's numeric constants (box/cylinder sizes, offsets) intentionally duplicate `lib/three/aircraftLayout.ts`/`components/scene/Terminal.tsx`/`components/scene/ControlTower.tsx` rather than importing them, since this project has no `ts-node`/`tsx` for a plain `.mjs` script to import `.ts` sources — keep both in sync by hand if either changes.
-    - **Runtime wiring** ✅ — `AircraftInstances.tsx`/`ExplodedAircraft.tsx` load `aircraft-airframe.glb` via `useGLTF` and read bare `nodes[key].geometry` (not the whole node) into their own `<Instances>`/`<mesh>` — GPU instancing and the exploded-view mechanic both need raw `BufferGeometry`, not a positioned sub-tree, so each part's offset (`lib/three/aircraftLayout.ts`'s `AIRCRAFT_PART_OFFSETS`) is still applied manually in JSX exactly as before the GLB swap. `Terminal.tsx`/`ControlTower.tsx` instead render the loaded `gltf.scene` directly via `<primitive object={scene} />` since their static parts don't need individual addressing. `SceneCanvas.tsx` wraps every `useGLTF` consumer in one `<Suspense fallback={null}>` (previously absent — `useGLTF` suspends on first load and R3F's `<Canvas>` does not supply an implicit Suspense boundary of its own).
-    - **Check-in desks / replaceable asset slot** — the check-in desks were later split back *out* of `terminal.glb` into their own `public/models/checkin-desk.glb`, rendered by `components/scene/CheckInDesks.tsx` (a child of `Terminal`) at three bays (`x=-3/0/3`, `z=4.0`). The geometry is modelled after the low-poly Sketchfab reference *airport-check-in-desk-d5efee1fedff4dfab4a89357b7bacb61* — its **form** only (stepped counter with recessed front slots, twin baggage belts between raised rails, two scanner heads with dome lights on a back panel, an agent monitor, a pole-mounted display). The reference's pale blue is deliberately not reproduced: this scene is near-black with teal as its only saturated accent, so colours map onto `lib/three/palette.ts` instead, with the reference's orange dome becoming the existing `amber` token. **As of the Phase 12 pass this slot now holds the real downloaded asset**, not that stand-in: with a `SKETCHFAB_API_TOKEN` supplied, `npm run models:fetch` pulled assetfactory's actual "Airport Check In Desk" mesh (Free Standard licence, credited in `public/models/CREDITS.md`), and the placeholder geometry described above is no longer what ships. The description is kept because it still documents what the generator would re-create if the file were ever deleted. It is also the one asset in `public/models/` designed to be *replaced* by a download rather than regenerated: `scripts/fetch-sketchfab-model.mjs` (`npm run models:fetch -- <sketchfab-url> checkin-desk`) overwrites it in place. Because it may hold arbitrary third-party geometry, `CheckInDesks` renders `gltf.scene` via `<primitive>` and derives scale/grounding from a runtime `Box3` (fit to `DESK_TARGET_WIDTH`, lifted by `box.min.y`, re-centred on `box.getCenter()`) instead of hard-coded transforms or `nodes[name]` lookups — so a replacement asset needs no code change, whatever its authoring scale, origin, or hierarchy. Attribution goes in `public/models/CREDITS.md`, written by the fetch script. Two placement constants (`DESK_TARGET_WIDTH = 2.4`, `ENTRANCE_Z = 4.0`) are tuned to this geometry: 2.4 keeps three bays clear of each other at spacing 3, and 4.0 keeps the ~1.5-deep assembly from intersecting the terminal facade at `z=3`. `ENTRANCE_Z` is duplicated in the generator's terminal block (for the queue floor guides, placed at `ENTRANCE_Z + 2.0` on the customer side) — keep the two in sync by hand.
-    - **Lighting/particle pass** ✅ — two new `pointLight`s in `SceneCanvas.tsx` (a cyan bounce light near the terminal's glazed band, a warm accent near the control tower) plus a pulsing `pointLight` on the tower's beacon (`ControlTower.tsx`, intensity oscillated in `useFrame`), and one drei `<Sparkles>` field for ambient tarmac dust motes.
-11. **Ops UI Reskin** ✅ — rebuild the HUD chrome in the reference "AI-powered airport interface" design language, driven by the real 3D scene and live DB data.
-    - **Source & method** — the reference is a Dribbble motion shot (an airport operations dashboard). `.claude/skills/website-cloner`'s capture script pulled the page, and the shot's own `.mp4` was frame-sampled (`scripts/video-frames.mjs`, added for this — no ffmpeg on this machine, so frames are grabbed by seeking a `<video>` in headless Chromium) to catalogue every distinct UI state. Only the *design language* was adopted — this is not a clone of the Dribbble page, and nothing ships under the original site's identity.
-    - **Design tokens** — `app/globals.css` + `lib/three/palette.ts` now carry the sampled palette: near-black scene (`#0E1216`), translucent blurred chrome (`rgba(12,11,16,.72)` + `blur(24px)`), one **opaque** surface (`--color-chrome-callout` `#0C0B10`) for 3D-anchored cards, teal `#00BEB8` as the single ops accent, and violet reserved for account affordances (never status). Type is **Plus Jakarta Sans** (`app/layout.tsx`) — the reference sets a geometric-humanist face, and Inter reads too grotesk for it.
-    - **Typography rule** — the reference uses **no uppercase and no letter-spaced tracking anywhere**; every label is sentence case. `components/` is kept free of `uppercase`/`tracking-[…]` on text for this reason (the one `tracking` left is dot-spacing on criticality pips, not text).
-    - **New chrome** — `components/ui/ops/` holds the shared primitives (`Icon` — a hand-rolled inline-SVG set, no icon package; `Panel`/`PanelSection`/`DataRow`; `Primitives` with `OpsButton`/`StatusDot`/`Chip`/`Meter`/`StatGrid`/`StatTile`; `SceneCallout`/`SceneMiniCard`). `components/hud/` gained `TopBar` (floating inset bar, live clock), `OpsToolbar` (icon-dense step nav — replaced `StepNav`) and `StatusCluster` (bearing/velocity pill + FAB). `DebugHud` was deleted.
-    - **3D-anchored anchors** — the signature interaction. Every parked aircraft carries a `SceneMiniCard`; hovering (or hovering its card — the 3D aircraft are small and awkward to hit, so the DOM card is itself the target) promotes it to a full `SceneCallout` with a solid triangle tail, meta row, progress meter and white "Explore" CTA. These use drei `<Html>` **without `distanceFactor`** on purpose: constant screen size keeps the text crisp, since scaling DOM by depth softens it badly.
-    - **Clock state** — `TopBar` reads wall-clock time via `useSyncExternalStore`, not `setState`-in-effect (which `react-hooks/set-state-in-effect` correctly rejects as a cascading render). The snapshot is floored to whole seconds so repeated `getSnapshot()` calls in one render are identical, and the server snapshot is `null` so SSR emits a placeholder rather than mismatching server-time markup.
-12. **Viewer Controls & Day/Night** ✅ — a real check-in-desk asset, a day/night switch, a working zoom, and a HUD cut back to controls that do something.
-    - **Real Sketchfab asset** ✅ — `public/models/checkin-desk.glb` is now assetfactory's actual mesh rather than the generated stand-in (see the Phase 10 note above). `scripts/fetch-sketchfab-model.mjs` gained a post-download `stripInvisibleMeshes` pass built on `@gltf-transform/core`/`functions` (both promoted from transitive deps of the CLI to explicit devDependencies): asset-pack exports routinely ship a collision proxy next to the visible geometry — this one is `08.Collider`, material `COLLIDERS`, alphaMode BLEND with baseColorFactor alpha 0 — which draws nothing but still costs a doubleSided blended primitive per frame and feeds the `Box3` that `CheckInDesks.tsx` measures for scale/grounding. The rule is "every primitive's material is fully transparent", not "the node is named Collider", so it keeps working for a replacement asset.
-    - **Day/night** ✅ — `lib/three/palette.ts` gained `SceneTheme`/`SCENE_THEMES`, a night (the existing look) and day rig covering background, fog band, structure/apron/airframe values, ambient/key/hemisphere lights, environment intensity, contact-shadow opacity, grid opacity and tone-mapping exposure. `lib/three/sceneTheme.ts` exposes `useScenePalette()` plus `useThemedStructureTint()`, which re-tints the baked materials of the `.glb` structures (terminal, control tower) since those can't read a colour prop — originals are remembered in a module-level `WeakMap` keyed by material, because `useGLTF` returns one shared cached `Object3D` per URL and a per-mount ref would re-capture already-tinted colours and drift lighter on every remount. The DOM half is a `:root[data-theme='day']` token block in `app/globals.css`, mirrored onto `<html>` by `ExperienceRoot`. Scene accent colours (teal/coral/amber/…) are deliberately identical across themes because they encode status; only the chrome's teal is darkened in day mode for contrast against white.
-    - **Zoom** ✅ — `sceneSlice` holds a `zoom` multiplier (1 = the step's authored framing, clamped `[0.4, 3]` by `ZOOM_MIN`/`ZOOM_MAX`) with `setZoom`/`zoomBy`/`resetZoom`; `goToStep` resets it to 1 so a 3x dolly is never carried into the next step's keyframe. `CameraDirector` applies it at the end of its `useFrame` by scaling the camera→lookAt vector, *not* by tweening it into the GSAP proxy — GSAP owns the proxy during a transition, so writing zoom there would have the tween fight the user's wheel. Applying it at the end instead composes automatically with the authored keyframes, the step-5 orbit and the step-9 chase. Wheel input is bound to `gl.domElement` (non-passive, so the page can't scroll) and run through `Math.exp` so equal wheel movement gives equal proportional zoom at any distance.
-    - **HUD mounted and pruned** ✅ — `TopBar`, `OpsToolbar` and `StatusCluster` existed since Phase 11 but were never rendered by `ExperienceRoot`, so the app shipped with no step navigation at all. `OpsToolbar` and `StatusCluster` are now mounted and `OpsToolbar` carries the zoom cluster and the day/night toggle. `TopBar` is deliberately left unmounted, and the toolbar's fake "Auto" dropdown chip was deleted: both were decorative reproductions of the reference dashboard whose controls (search, notifications, messages, help, settings, Invite, avatar) have no behaviour behind them. **Do not mount `TopBar` or re-add placeholder affordances** — the standing preference is that the HUD contains only controls that actually do something.
-13. **Airport Master Plan** ✅ — the scene rebuilt as a real, navigable airport at a realistic scale, with every zone given its own architectural space.
-    - **Master layout** ✅ — `company-airport/lib/three/airportLayout.ts` is now the single source of truth for world coordinates, replacing constants that were scattered across eleven files (`GATE_ROW_Z` alone was duplicated verbatim in three). It declares seven `Zone`s (checkIn, departureBoard, gateApron, heroStand, controlTower, fuelFarm, servicePad), each with a `centre`, a `footprint`, a **`clearance` ring no other zone may intrude on**, a camera `approach` and a `link` onto the airfield network. `assertZonesDisjoint()` enforces the clearance rule in development and throws on overlap — that invariant is what stops the spacing silently regressing to the pre-Phase-13 state, where the terminal sat **3 units** from the nearest parked aircraft and faced away from it. The runway and taxiways are deliberately exempt: they are the connective network, and real towers and aprons sit hard against a taxiway.
-    - **Scale convention** — **1 unit ~ 9 m**, fixed by the normalised 3.46-unit airframe standing in for a 31 m A318. Runway 09/27 is 300 x 5 (2.7 km x 45 m), Taxiway Alpha runs its full length, and a perimeter service road links the zones aircraft do not taxi to. The built site spans 336 x 168 units (`CONTENT_BOUNDS`), inside a 426 x 258 ground plane (`SITE_BOUNDS`) — the two are separate because the camera has to frame the content while the ground has to extend past it.
-    - **Fleet-driven apron** ✅ — `lib/three/gateLayout.ts` lays out exactly `flightOrder.length` stands instead of a fixed 3x4 grid, with spacing derived from the scaled wingspan and clamped so the apron always fits inside its zone budget. Gate assignment moved from `pickFromHash` to **index-based**, which removes a real collision bug (two projects could hash to the same bay and park inside each other). Stands carry a `heading` so aircraft park **nose-in** to their pier; nothing ever set a rotation before, so the whole fleet pointed +X regardless of row.
-    - **Airfield** ✅ — `components/scene/Airfield.tsx` replaces `Tarmac.tsx`, generating runway, taxiway, service road, per-zone link strips and apron slabs by mapping over `AIRPORT_ZONES`. Markings are `CanvasTexture`s (`lib/three/airfieldMarkings.ts`) — one draw call per surface, and specifically NOT drei `<Text>`, which loses the WebGL context here.
-    - **New structures** ✅ — `DepartureBoardStructure` (step 6 previously had *no geometry at all*: its camera keyframe pointed at open ground), `FuelFarm` and `UpgradeHangar` (step 8 previously reused step 4's camera offset verbatim, with no servicing geometry anywhere). `AirfieldLighting` adds instanced light masts with emissive heads, additive ground light pools and one real point light per zone.
-    - **Hero aircraft** ✅ — the selected project is towed out of the fleet onto an isolated stand at `HERO_SCALE`, taxis to the service pad in step 8, and departs down the real runway in step 9. `lib/three/departureLayout.ts` now flies a physical path (push-back, taxi, backtrack, line up on runway 27, roll west, climb out over the airport) instead of an invented curve past an imaginary threshold.
-    - **Viewer controls** ✅ — orbit added alongside the existing pan/zoom (right-drag or shift+left-drag), all three smoothed toward their targets in `CameraDirector` rather than applied raw. Zoom range widened to 0.25..8; `PAN_LIMIT` raised to 160.
-    - **Colour system** ✅ — a premium night rig plus a real daylight counterpart. See **Day/night colour system** below.
-    - **Assets** ✅ — `public/models/departure-board.glb` is a downloaded board (Ellis Fossett, CC Attribution); `fuel-farm.glb` and `upgrade-hangar.glb` are new generated assets; `terminal.glb` was regenerated at 34 x 5 x 16 with five check-in bays, and `control-tower.glb` came down from 18.9 units (~170 m) to 12.5. Every generated asset that a download may replace carries an `AERIS_GENERATED_*` root-node marker and the existing clobber guard, so `npm run models:generate` skips it once a real asset is in place — verified: the aircraft, check-in desk and departure board are all skipped.
-    - **Bugs this phase fixed, all pre-existing and all silent** — the fleet was rendering *half an aeroplane at 58% scale* (see the compressed-glb gotchas); every `<Instances>` block vanished whenever the world origin left the frustum; `pickFromHash` could park two projects on the same stand; the camera's `far = 300` clipped step 9's arrivals, which started 338 units out; the ground plane stopped at `z = -80` while those arrivals began at `z = -105`; the check-in desks were fitted on the wrong axis and intersected the terminal facade; and step 6's camera pointed at empty ground.
-    - **Check-in queue** ✅ (follow-up) — the crowd now *waits* instead of circulating. `lib/three/checkInLayout.ts` owns the hall: the desk bays (moved out of `CheckInDesks.tsx`, since the queue has to be measured against the same numbers), one lane per staffed desk sized from the roster, and the pose maths. `components/scene/QueueBarriers.tsx` adds the rope-and-post line that makes a group of standing figures read as a queue — instanced posts plus every rope span merged into one geometry, since the ropes never move. Figures are `public/models/business-person.glb` (pendekaralahmad, CC Attribution, fetched with `npm run models:fetch` and reduced by `npm run models:person`), baked to instanceable geometry by `lib/three/personModel.ts`. `lib/three/terminalWalkPath.ts` was deleted — nothing walks a concourse loop any more.
+Phases 1–13, 15 and 16 are complete; **14 is the only one not started.** The rules each
+completed phase established live in Architecture above, Day/night colour system below, and
+Gotchas — those are the sections that change behaviour. This list is a shipped-scope index.
 
-      The queue is a **ring** of `size + 1` slots and the whole line advances one slot every `QUEUE_STEP_PERIOD` seconds, in lockstep. That is not decoration: because each person holds a distinct integer offset on the ring and they all share one sub-step easing, two people can never converge on a slot. The obvious alternative — giving each person their own phase along a shared path — does let two people overlap, and the spare slot is what the person who has just been served walks the loop back to the tail on.
+1. **App Foundation** ✅ — Zustand/TS models; the three sibling projects scaffolded.
+2. **3D Foundation** ✅ — client-only R3F `<Canvas>`, camera, lighting, primitive placeholders.
+3. **Steps 1 & 2** ✅ — cinematic open, instanced employee crowd, Check-In HUD panel.
+4. **Steps 3 & 4** ✅ — instanced fleet, project labels, camera lock, Flight Details panel.
+5. **Step 5** ✅ — exploded-view mechanics: explode tween, tech-to-part labeling.
+6. **Steps 6 & 7** ✅ — Departure Board list, Control Tower canvas↔dashboard crossfade. A later
+   depth pass enriched steps 0–4 (procedural geometry, the design-token palette, 3D status
+   anchors, `PART_SLOT_BY_TECH_CATEGORY` part placement).
+7. **Steps 8 & 9** ✅ — `RefuelPanel` upgrade picker (session-only `uiOverlaySlice.queuedUpgrades`,
+   since no backend upgrade endpoint exists), data-driven taxi/takeoff speed, destination arrivals.
+8. **Backend & DB Integration** ✅ — the real-domain Prisma schema (see Data model above),
+   `Employees`/`Projects`/`Technologies`/`Analytics` Nest modules, `npm run db:seed`, and
+   `lib/api/client.ts` + `lib/api/adapters.ts` replacing the deleted mock fixtures. DTO
+   validation is a manual runtime check — there is no `class-validator`/`ValidationPipe` here.
+9. **AI Integration** ✅ — deterministic FastAPI velocity/recommendation scoring, the
+   `AiIntegrationModule` 30-minute batch writing `healthScore`/`predictedDeliveryDate` and
+   `modernizationScore` back, and `npm run ai:batch` to trigger one run.
+10. **Visual Polish** ✅ (scoped) — static geometry baked to Meshopt-compressed `.glb` via
+    `npm run models:generate`; data-driven parts (exploded tech parts, per-flight status bars)
+    stay procedural on purpose. Lighting/particle pass. There is no 3D-art pipeline in this
+    repo — "final assets" means generated or downloaded, never authored.
+11. **Ops UI Reskin** ✅ — HUD chrome rebuilt in the reference ops design language: sampled
+    tokens in `app/globals.css`/`lib/three/palette.ts`, Plus Jakarta Sans, `components/ui/ops/`
+    primitives, `OpsToolbar`/`StatusCluster`, and 3D-anchored `SceneCallout`s. **Sentence case
+    everywhere — keep `components/` free of `uppercase` and letter-spaced tracking on text.**
+12. **Viewer Controls & Day/Night** ✅ — the real Sketchfab check-in desk, the day/night rig,
+    a working zoom, and the HUD mounted and pruned to controls that do something.
+13. **Airport Master Plan** ✅ — the scene rebuilt at realistic scale (1 unit ≈ 9 m) around
+    `lib/three/airportLayout.ts` as the sole owner of world coordinates: seven zones with
+    clearance rings enforced by `assertZonesDisjoint()`, a fleet-driven apron with index-based
+    (not hashed) gate assignment, real runway/taxiway geometry, new structures for steps 6
+    and 8, orbit controls, and the check-in queue (`checkInLayout.ts` + `QueueBarriers`).
+    *Not done, deliberately:* the Phase 13C HUD work (`IconRail`, `KpiStrip`,
+    `DestinationPanel`, `ReadinessPanel`, and deleting the dead `TopBar`/`AnalyticsDrawer`/
+    `Drawer`/`StatusBadge` code) — the HUD is still Phase 12 chrome.
+17. **Intelligence Data Foundation** ✅ — the governance signals the airport metaphor
+    always implied but never had. `EmployeeSkill` (rated 1..5, replacing the free-text
+    `Employee.skills` array), `Technology.eolDate`/`latestVersion`, and a `Feature`/
+    `FeatureTechnology` catalog of reusable delivery knowledge. Three derivations live on
+    the API so the 3D scene, the dashboard and the Power BI export cannot disagree:
+    `technologies/tech-risk.ts` (eol/approaching/deprecated/supported, computed at read
+    time), `projects/skill-gap.ts` (stack-vs-team coverage; required skills are DERIVED
+    from the project's technologies, never hand-maintained) and `projects/readiness.ts`
+    (Ready/Review/Hold, moved off the frontend). New routes: `POST /projects/:id/technologies`
+    (the modernization action — it was documented here but had never been built),
+    `GET /features`, `GET /analytics/trends`, and `GET /export/*.csv` for Power BI.
+    `AnalyticsService` now computes real aggregates instead of passing through the latest
+    `MetricValue`. The AI service gained a graduated EOL penalty. `lib/hud/readiness.ts` is
+    now a thin accessor over the API's decision, and `app/api/refresh/route.ts` + a 60 s poll
+    in `ExperienceRoot` let a project added to PostgreSQL appear without a page reload.
+18. **Intelligence HUD** ✅ — the governance signals surfaced where the decision is made.
+    `lib/hud/intelligence.ts` holds the presentation (risk/gap labels and colours) for the
+    API's decisions. `CheckInPanel` shows proficiency dots per skill; `FlightDetailsPanel`
+    gained a Governance section (business goal, skill-gap coverage, stack risk) and a
+    readiness chip; `FlightBreakdownPanel` shows "EOL since Apr 2022" and duplicate-version
+    warnings, and its "Plan replacement" button — dead since Phase 11 — now routes to the
+    upgrade station; `RefuelPanel` gained **Apply upgrade**, which POSTs the swap and
+    refetches so readiness recomputes (verified in-browser: a Hold project became Review the
+    moment its EOL runtime was replaced). `DashboardPanel` gained Lifecycle alerts, Duplicate
+    technologies, Skill gaps and Feature reuse cards. New `FeatureLibraryPanel` (the Feature
+    Hangar) is a searchable catalog reachable from the toolbar and the tower.
+    **Dead code deleted** (the deferred Phase 13C list): `TopBar`, `AnalyticsDrawer`,
+    `Drawer`, `StatusBadge`, `lib/hud/insights.ts` and the `drawerOpen`/`drawerTab`/
+    `hudVisible` store fields. `insights.ts` went rather than being revived because it was a
+    SECOND client-side derivation of project health — the API now owns that, and two
+    implementations of one judgement drift. The three orphaned scene toggles
+    (`showGateMarkings`/`showTaxiwayLights`/`showAtmosphere`) drive real geometry, so they
+    moved into `LegendPanel` as a Scene layers group rather than being deleted.
+19. **Living Portfolio** ✅ — progress made physical, and every project in the air at once.
+    `journeyFraction()` in `lib/three/departureLayout.ts` is now THE progress encoding: a
+    destination's DISTANCE is a function of `completionPct` (banded 0/20/50/80/99/100), while
+    heading and altitude stay hash-varied so similar projects do not stack. Because route
+    length already encodes completion, "far along its route" and "far from the airport" are
+    one quantity and progress is never encoded twice. New `SceneStep.Portfolio` (a real 10th
+    step, not a toggle — `CAMERA_KEYFRAMES`/`STEP_FOCUS_ZONE` are exhaustive Records, so the
+    compiler enumerates every integration point), `lib/three/portfolioLayout.ts`,
+    `PortfolioFleet` (one `<Instances>` + one `useFrame` for the whole flying fleet — flying
+    aircraft stay instanced) and `PortfolioDestinations` (all beacons in 3 instanced draw
+    calls, no per-beacon lights). Readiness is obeyed physically here as in step 9: Ready
+    flies, Review queues on Alpha behind the hold-short, Hold stays on its stand.
+    `portfolioTarget()` fits the camera to where aircraft ACTUALLY are, including a
+    destination only once something is flying to it.
+20. **Environment & Motion** ✅ — `ServiceVehicles` (instanced two-way traffic on the
+    perimeter service road, painted from the IDENTITY family so a moving amber shape can
+    never read as "at risk") and `Clouds` (12 flat translucent puffs; count and width are
+    tuned down because their cost is fill rate, not vertices). `framer-motion` drives one
+    enter transition on the shared `Panel` shell, which covers every left-rail panel at once
+    and honours `prefers-reduced-motion`; there is no exit half, because a self-gating panel
+    unmounts before `AnimatePresence` could see it.
+21. **Downloaded Scenery Assets** ✅ (partial) — real models for the ground fleet and the
+    terminal, plus the generic pipeline they needed.
+    - **Shipped**: `dump-truck.glb` (ElectroNick, CC-BY — 34,307 → 8,620 tris, 4K → 512
+      textures) driving the perimeter road in `ServiceVehicles` and parked in the new
+      `ConstructionTrucks`; `terminal-building.glb` (assetfactory, Free Standard — a real
+      glazed terminal) replacing the generated shell in `Terminal.tsx`.
+    - **New pipeline**: `scripts/normalize-model.mjs` (parameterised decimate/texture-resize/
+      strip/marker, the generic counterpart to the three asset-specific normalizers),
+      `scripts/measure-model.mjs` (world-space dimension report — composes the full node TRS)
+      and `scripts/extract-model-region.mjs` (cuts one building out of a pack welded into a
+      single mesh, by plan-view footprint).
+    - **New runtime**: `lib/three/bakedGeometry.ts` — the de-quantize/bake/merge core that
+      `airframeGeometry.ts` and `personModel.ts` each used to carry privately, now extracted
+      and shared by all three; `lib/three/instancedModel.ts`'s `useInstancedParts(url, fit)`
+      buckets a glb by MATERIAL (the actual unit of a draw call) and fits it as one body,
+      sitting between `useAirframe` (merges everything) and `usePersonModel` (one part per
+      mesh). `WORKS_AREA` + `PARKED_TRUCKS` in `airportLayout.ts` — an Envelope, not a Zone,
+      because a Zone carries a camera approach and feeds `CONTENT_BOUNDS`.
+    - **Rejected, with reasons**: the "Airport" model (nermin) is a FLAT painted apron — 25
+      of its 40 meshes have zero height and it contains no terminal, tower or hangar, so it
+      cannot supply buildings and offers strictly less than the generated, data-driven
+      airfield. The "RTS Airport" model does contain a control tower, but welded into one
+      mesh with a hangar, and it is olive-drab military sci-fi against this scene's clean
+      palette — left unintegrated pending a decision.
+    - **Trees**: a decimated maple was integrated and then removed at the user's request.
+      `components/scene/Trees.tsx`, `TREE_BANDS` and `TreeBand` are deleted; the source model
+      is kept at `scripts/source-models/maple-tree.glb` if it is ever wanted back.
+22. **Terminal, Check-In Correctness & Employee Management** ✅ — the check-in step made
+    right, and the roster made editable.
+    - **The terminal was half-size because of a polluted bounding box.**
+      `terminal-building.glb` measured 42.2 x 32.41 x **151.8** where the source module
+      `07.Modulo1` measures 42.2 x 32.42 x **70.6**: a plan-view cut left a sliver of the
+      neighbouring module and `join()` welded the two, so the box spanned the 81.7-unit gap
+      between them. `useFittedModel` scales by `Math.min` over the bay, so the visible
+      building came out at 47% of the size the bay asked for. `scripts/normalize-model.mjs`
+      gained `--keep-mesh <regex>`, which selects by mesh NAME **before** `flatten()`/`join()`.
+    - **The terminal is now the main building**: 44.0 x 20.2 x 26.3 world units, against
+      22.0 x 4.70 x 6.12 before. `TERMINAL_MODEL_SIZE`/`TERMINAL_BAY`/`TERMINAL_FOOTPRINT`
+      live in `airportLayout.ts`, and `Terminal.tsx` asserts the runtime fit against them in
+      dev. The bay names ONE axis deliberately — see the Gotchas.
+    - **Check-in geometry is derived, not typed.** `DESK_X_OFFSETS`, `DESK_PITCH`, `DESK_Z`
+      and `QUEUE_AISLE_OFFSET` all come off `TERMINAL_FOOTPRINT`, so desks can no longer
+      overhang the building or stand on open apron. Only staffed bays render, bay signs
+      moved to the queue side of the desk (they faced the building), and sign hue is keyed
+      on `deskIndex` so a bay keeps its colour when the roster resizes.
+    - **The crowd stood in an A-pose.** `business-person.glb` carries **no animation clips**,
+      so the bind pose it bakes is the Ready Player Me A-pose — hands 0.45 either side of a
+      1.68-unit figure. `personModel.ts` now poses `LeftArm`/`RightArm`/`ForeArm` before
+      `updateMatrixWorld`, and asserts the baked silhouette is under 55% as wide as tall.
+      Cabin bags also moved behind their owners (they used a +Z-forward convention against
+      a -Z-forward model).
+    - **Employee CRUD**, on the existing `ProjectEmployee` join — **no schema change, no
+      migration**. `GET/POST/PATCH/DELETE /employees`, `POST|DELETE /employees/:id/assignments`,
+      manual DTO guards in `src/employees/dto/`, soft delete only, and a create against a
+      soft-deleted email **resurrects** that row. Browser proxies under `app/api/employees/*`,
+      writes in `lib/api/mutations.ts`, UI in `CheckInPanel` + `EmployeeForm`.
+    - **`seatCast`** moved the cast-rebuild out of `ExperienceRoot`'s polling closure and into
+      `instancingSlice`, because a roster write changes the cast too and a closure-local key
+      never saw it.
+    - **Clicking a person shows their employee ID** on a tethered `SceneCallout`, and the
+      roster row shows the same id. The click gained the `consumeDragFlag()` guard and a
+      cursor, which it had always lacked.
+    - **Animation**: rows spring in and collapse out (framer-motion `layout`/`AnimatePresence`),
+      a new employee **walks in** from landside over 3.6 s instead of appearing, and
+      `tweenCameraTo` now stages a step move as look-at → position → fov rather than one
+      lerp, within the same duration.
+    - **A real WebGL bug fell out of it**: growing an `<Instances>` block's `limit` does not
+      resize its buffers — see the Gotchas.
+    - **Then, on user direction, the check-in step was simplified to gates.** The downloaded
+      kiosk was replaced by a procedural counter, and the counter then removed too: a LANE IS
+      A GATE now. Five doorways spread across the measured facade, one roped queue each, and
+      whoever reaches the front **walks straight ahead through the doors into the terminal**
+      (`walkOut`), is hidden while inside, and rejoins the back of the line from landside
+      (`walkIn`). `QUEUE_AWAY_SLOTS` went to 2 to give that journey room.
+      `components/scene/CheckInDesks.tsx` is deleted; `checkin-desk.glb` still ships,
+      credited, and nothing loads it.
+    - **The building was lit.** `TerminalGates` (sliding doors on a real open-hold-close
+      cycle, cyan headers, threshold glow), `CheckInCanopy` (lit valance, painted band, lit
+      glazing, apron pools, and the hall's only two point lights) and `TerminalSignLights`
+      (a chasing marquee under the roof lettering with a red uplight wash). `SIGN_RED` is a
+      documented, deliberate exception to the status-colour rule — see that file.
+    - **Selecting a person was made smooth**: one generous invisible pick proxy per employee
+      instead of hunting a sleeve, `hoveredEmployeeId` shared so the roster row and the
+      figure highlight each other, and eased ground rings for hover and selection.
+    - **The crowd had been facing backwards the whole time** — see the +Z-forward gotcha.
+23. **The Board Is The Interface** ✅ — step 6 stopped being a dashboard with a 3D backdrop.
+    - **The floating table is gone.** `components/hud/DepartureBoardPanel.tsx` is deleted. It
+      was a 560px DOM table pinned over the scene, showing the same projects as the structure
+      standing behind it — two departure boards competing, and the physical one losing.
+    - **The physical board carries the data.** `lib/three/departureBoardFace.ts` draws the
+      live rows (project, status, progress, gate, predicted) to a 2D canvas and
+      `DepartureBoardStructure` maps it onto the board's face at `toneMapped={false}`, one
+      draw call for the lot. The board grew from 18 to 24 units wide. Its canvas HEIGHT is a
+      function of the row count and the plane is sized from the returned aspect — see the
+      gotcha; a fixed eight-row face left two thirds of the board empty at four projects.
+      The face is top-aligned under the .glb's own baked yellow header and carries no title
+      of its own.
+    - **Rows are clickable.** One invisible pick plane per row (opacity 0, not
+      `visible={false}` — an invisible object is skipped by the raycaster). A click selects
+      the project and **does not change step**: the board is the place, so
+      `ProjectContextPanel` opens in the left rail beside it while the parked aircraft out on
+      the apron takes an accent ring, an accent hull and a `SceneMiniCard`. Hover syncs both
+      ways through the existing `hoveredFlightId`.
+    - **Take off now departs from the GATE.** `resolveDepartureStart(previousStep, flight)`
+      in `departureLayout.ts` is the single source: `RefuelUpgrade` → the service pad as
+      before, anything else → the aircraft's own stand on the `'gate'` route that already
+      existed for the portfolio view. All four consumers derive it from the same function —
+      `ExplodedAircraft`, `CameraDirector`'s chase, `resolveCameraTarget`'s step-9 arrival
+      tween, and the tow effect (which now SKIPS the tween for a gate departure, or it would
+      drag the aircraft toward the service stand and then snap it back).
+      `assertGroundRouteClear()` gained the gate routes, checked against the real
+      `computeStandLayout` rather than the apron's padded envelope.
+    - **Requirements already met, verified not rebuilt**: completion % → destination distance
+      (`journeyFraction`) and the taxi/runway path itself were already correct.
+    - **Camera**: the step-6 approach moved from `[14, 14, 44]` to `[3, 10, 29]` at fov 42,
+      and the `offsetLookAt` dodge shrank from −28 to −2 — that offset existed only to clear
+      the deleted DOM table, and now only clears the 300px left rail.
 
-    - **Not done in this phase**, deliberately — the Phase 13C HUD work from the plan (`IconRail`, `KpiStrip`, `DestinationPanel`, `ReadinessPanel`, and removing the dead `TopBar`/`AnalyticsDrawer`/`Drawer`/`StatusBadge` code and unread store fields) has **not** been implemented; the HUD is still the Phase 12 chrome. The "Airport Pack Total" model was never downloaded or split, so `scripts/split-model-pack.mjs` does not exist — every structure is either generated or an individually-fetched asset.
-15. **Colour & Legibility** ✅ — a scene that reads in both themes.
-    - **The problem** — day mode was one pale sheet. Every structure sat in a 40-value band
-      (`#B3BEC5`..`#DCE6EE`) and the aircraft were `#FFFFFF` on `#AEB4B6` concrete; sampled
-      from a rendered day frame, a building read only **32 luminance levels** off the ground
-      it stood on, where night manages 179 between aircraft and apron. Separately, saturation
-      was rationed so hard for the ops language that the airport itself had no colour at all:
-      four projects shared one Air France livery, and the crowd was one man in a dark suit
-      eight times.
-    - **Two colour families** ✅ — `lib/three/palette.ts` gained `IDENTITY` (indigo, ochre,
-      rust, sage, plum, steel) alongside `PALETTE`. See **Day/night colour system** below for
-      the rule that makes the same hex work on a near-black apron and a near-white one.
-    - **Where the colour went** ✅ — per-project aircraft liveries (`liveryColorFor`, index-based
-      so four projects can never collide), crew clothing (`EmployeeCrowd`), check-in bay
-      signage derived from `buildCheckInQueues` (`CheckInDesks`), and roofline trim on the
-      terminal, hangar and fuel farm (`components/scene/RoofTrim.tsx`, emissive at night and
-      plain paint by day).
-    - **Green belt** ✅ — `GREEN_BELT_BOUNDS` in `airportLayout.ts` is `CONTENT_BOUNDS` plus a
-      30-unit margin, rendered by `Airport.tsx` between the neutral plain and the paving. One
-      rectangle yields both the surround and every pocket of infield grass, because everything
-      paved draws on top of it. Its rim is an alpha-faded `CanvasTexture` — a hard-edged green
-      rectangle in a plain reads as a decal.
-    - **Stadium floodlights** ✅ — `public/models/stadium-light.glb` (thundermind, CC
-      Attribution) at nine anchors declared in `airportLayout.ts`, all inside existing zone
-      footprints so `assertZonesDisjoint()` is untouched. `scripts/normalize-stadium-light.mjs`
-      strips the asset's backdrop plane, simplifies 67k faces to 23k and resizes textures;
-      330 KB shipped. The ~40 slim instanced masts in `AirfieldLighting` stay — they are two
-      draw calls for the whole field and forty copies of a real tower would be a million
-      triangles of scenery.
-    - **Day rig rebalanced** ✅ — the wash was too much FILL, not too little contrast: ambient
-      0.5→0.34, hemisphere 0.9→0.6, environment 2.4→1.4, key 3.1→3.4, contact shadows
-      0.38→0.5. Structure values were spread from a 40-wide band to ~100 and each family given
-      a hue rather than another shade of grey.
-
-16. **Living Airfield** ✅ — correct flight motion, a Control Tower that decides, and a night miniature.
-    - **The departure was broken in three ways**, all confirmed frame-by-frame from a screen
-      recording before anything was changed:
-      1. It **flew through the fuel farm**. `servicePad`'s taxiway link is at x = 152 and so is
-         the fuel farm, so the taxi leg was a straight line through the tanks.
-      2. It **crabbed sideways down the runway**. `ExplodedAircraft` oriented the aircraft with
-         `group.lookAt(position + tangent)`, and `Object3D.lookAt` aims an object's **+Z** —
-         but this airframe's nose is at **+X** and ±Z is its wingspan. It flew wing-first.
-      3. It **cut corners**, because one `CatmullRomCurve3` smooths *through* its waypoints, so
-         the aircraft never actually lined up on the centreline.
-    - **The route is now a `CurvePath`** ✅ — straight `LineCurve3` legs joined by
-      `QuadraticBezierCurve3` fillets, then a `CubicBezierCurve3` climb. Straights are the
-      point: the take-off roll stays exactly on the paint. The taxi steps west of the fuel
-      farm's envelope before turning south, and `assertGroundRouteClear()` samples the ground
-      portion at module load and throws if it enters any zone but its own — the taxi twin of
-      `assertZonesDisjoint()`.
-    - **Orientation is explicit Euler** ✅ — `getDeparturePose` returns `{ yaw, pitch }` for a
-      +X-forward hull (`yaw = atan2(-t.z, t.x)`), applied in order `'YZX'` so roll composes
-      about the longitudinal axis, plus a rate-driven bank so turns read as flown.
-      `rotateProgress`/`holdShortProgress` are **computed from the built path's arc length**,
-      never hand-tuned fractions.
-    - **Ready / Review / Hold** ✅ — `lib/hud/readiness.ts` derives readiness from delivery
-      status, AI health score and deprecated stack entries. It is not a label: step 9 obeys it
-      physically. Ready flies; **Review taxis out and stops at the hold-short**; Hold never
-      pushes back. `ClearanceBanner` explains the stop and links to the tower.
-    - **The Control Tower decides** ✅ — `DashboardPanel` gained a Departure clearance queue
-      with a working "Clear for takeoff" per Review project; Hold rows state they cannot be
-      cleared. The 3D tower itself is clickable and flies you there. Clearances live in
-      `uiOverlaySlice.towerClearances`, session-only, exactly like `queuedUpgrades`.
-    - **Four floodlights, not nine** ✅ — `FLOODLIGHT_ANCHORS` is the four green-belt corners,
-      towers fitted to 20 units, each with one real shadowless `SpotLight` plus a fake
-      volumetric beam (an open `BackSide` cone, additive, depth-write off). Bloom and
-      tilt-shift still cannot ship — the postprocessing crash is unchanged — so the beam is
-      geometry, not an effect.
-    - **Trees** ✅ — `components/scene/Trees.tsx`, ~220 instanced trees in `TREE_BANDS` declared
-      in `airportLayout.ts`, rejected against zone envelopes and `PAVED_STRIPS`. Trunk plus two
-      canopy tiers is **three draw calls** for the whole boundary.
-    - **Animated airfield lighting** ✅ — sequenced approach strobes off the runway 27 threshold
-      (one instanced block, `setColorAt` per frame), and a slow out-of-phase breathe on the
-      floodlights. Runway edge lights stay cool white and taxiway cyan — that separation is
-      deliberate and unchanged. **No green threshold or red end lights**, real though they are:
-      green and red are status colours here and would read as project state.
-
-14. **Performance Profiling & Optimization** — draw-call budget audit, LOD, mobile/low-tier fallback, switch `frameloop` to `"demand"`. *(not started)*
+14. **Performance Profiling & Optimization** — draw-call budget audit, LOD, mobile/low-tier
+    fallback, switch `frameloop` to `"demand"`. *(not started — the only open phase)*
+15. **Colour & Legibility** ✅ — the `IDENTITY` colour family alongside `PALETTE` (per-project
+    liveries, crew clothing, bay signage, roof trim), the green belt, stadium floodlights, and
+    a day rig rebalanced by cutting fill rather than raising exposure. See Day/night colour
+    system below.
+16. **Living Airfield** ✅ — the departure rebuilt as a `CurvePath` of straight legs and
+    fillets with explicit Euler orientation, Ready/Review/Hold readiness (`lib/hud/readiness.ts`)
+    that step 9 obeys physically, a Control Tower that grants clearance
+    (`uiOverlaySlice.towerClearances`, session-only), four floodlights, instanced trees, and
+    sequenced approach strobes.
 
 ### Day/night colour system
 
@@ -412,7 +506,83 @@ additive light pools in `AirfieldLighting`.
 - `./.venv/bin/python -m pytest -q`
 - `./.venv/bin/python -m ruff check .` / `./.venv/bin/python -m ruff format .`
 
+### Repo tooling (`.claude/`)
+- `/verify-repo` — the cross-project build/lint/test pass (brings the Postgres container up first).
+  Prefer it over running the three projects' checks by hand.
+- `/implement-phase` — the roadmap-phase workflow; scopes work to one phase of the Roadmap above.
+- `/website-cloner` — visual design cloning. Its `scripts/` also hold `video-frames.mjs`, which
+  frame-samples a video by seeking a `<video>` in headless Chromium (there is no ffmpeg here).
+- `.claude/settings.json` runs a `PostToolUse` hook that Prettier-formats any edited
+  `company-airport-api/src/**/*.ts`. Expect those files to change right after an edit; don't
+  hand-run `npm run format` on them.
+
 ## Gotchas
+
+- **`useFittedModel` scales UNIFORMLY by `Math.min` over the bay axes you supply, so every
+  extra axis can only SHRINK the model.** A bay naming all three axes is not "more
+  constrained", it is a silent minimum: the terminal's `{ width: 44, depth: 22, height: 12 }`
+  had only `depth` binding, and raising the other two to suit a wide flat building would have
+  bound instead and handed back a 19-unit terminal. Bind the ONE axis you care about and let
+  the asset's own proportions follow — or bound every axis deliberately, as `ModelBay` exists
+  to allow for the check-in desk. Either is fine; a bay that names axes it does not mean is
+  not.
+- **A model's bounding box is a claim about the FILE, not about the building.** Two separate
+  passes now have to agree: `scripts/measure-model.mjs` on the shipped asset, and
+  `TERMINAL_MODEL_SIZE` in `airportLayout.ts`, which `Terminal.tsx` checks the runtime fit
+  against in dev. This is the third asset in this repo whose `Box3` was poisoned by geometry
+  nobody could see (after the stadium light's backdrop quad and the Sketchfab collision
+  proxy), and the first where the pollution came from **our own build pipeline**:
+  `extract-model-region.mjs` cuts by plan-view footprint in GEOMETRY space, and
+  `normalize-model.mjs` then runs `flatten()` + `join()`, which merges by material — so a few
+  hundred stray triangles from a neighbouring building get welded in with their world offset
+  baked, and the box grows to span the gap between the two. Prefer `--keep-mesh <regex>` when
+  the pack keeps one named mesh per structure; keep the footprint cut for packs genuinely
+  welded into one mesh.
+- **Growing a drei `<Instances>` block's `limit` does NOT resize its attribute buffers.**
+  drei sizes the `InstancedMesh` when the block mounts, so the frame after the roster gained
+  a ninth employee wrote past the end of an eight-slot buffer. The symptom is
+  `WebGL: INVALID_VALUE: bufferSubData: srcOffset + length too large` in the console and then
+  **a frozen crowd** — the block keeps drawing its last good frame, so it looks like the
+  animation stopped rather than like a buffer fault, and nothing throws. Put the capacity in
+  the **key** (`` key={`${part.key}-${limit}`} ``) so a change remounts and reallocates. Every
+  block whose limit is data-driven needs this: the crowd, the queue barriers, the fleet, the
+  jet bridges, the portfolio fleet and its destinations. Blocks sized by a constant do not.
+- **A rigged character with no animation clips bakes its BIND pose, which is usually an
+  A-pose.** `normalize-person-model.mjs` asserted the opposite in a comment ("the pose lives
+  in the glTF node hierarchy and three.js reproduces it exactly") and was wrong:
+  `gltf-transform inspect` reports "No animations found", and the scene bbox is 2.0 wide by
+  2.0 tall — arms as wide as the figure is tall. `personModel.ts` poses the arms down before
+  `updateMatrixWorld` and then checks the SILHOUETTE (width/height under 0.55), because a
+  wrong rotation axis still renders a plausible person from above. Two things about that rig
+  that are not guessable: the swing axis is the bone's local **X** (Y twists, Z lifts), and
+  **both arms take the same sign** — the right-side bones carry a mirrored local frame, so
+  negating the angle for the right arm swings it further out and up. Solve it against the
+  real bone chain, do not reason about it.
+- **This machine renders the scene at roughly 0.7-1.0 fps headless**, so any animation
+  shorter than a few seconds gets one or two frames and CANNOT be verified from screenshots.
+  Two consequences for a driver: shots taken closer together than a frame time return the
+  SAME image (five shots 450 ms apart produced a byte-identical set, which reads exactly like
+  a frozen scene and is not one), and a pixel diff is the only honest way to tell motion from
+  stillness — crop the scene region, count differing pixels, and expect roughly 1% between
+  frames a second apart. Measure the real rate first with a `requestAnimationFrame` counter
+  before concluding anything about motion.
+- **Do not run `nest build` while `nest start --watch` is running.** The build rewrites
+  `dist/` under the watcher, which dies with a `requireStack` module-resolution error against
+  `dist/main.js`. The port then goes quiet and every request fails with a connection error
+  that looks like a code fault. Stop the watcher, build, restart.
+- **A create DTO and an update DTO disagree about `null` unless you make them agree.** The
+  roster form's project picker sends `projectId: null` for "Unassigned";
+  `isValidUpdateEmployee` accepted null and `isValidCreateEmployee` did not, so adding an
+  employee without a project failed with a 400 the user could do nothing about — while adding
+  one WITH a project worked, which is why it survived three passes of manual testing. When a
+  form can submit a field as absent, a value, or explicitly empty, all three have to be
+  spelled out in both guards.
+- **`Employee.email` is `@unique` with no soft-delete-aware partial index**, so a soft-deleted
+  employee still occupies their address. `EmployeesService.create` therefore RESURRECTS that
+  row (clears `deletedAt`, applies the new values, keeps the id) rather than failing on a
+  constraint the user cannot see or clear. Any future soft-deleted entity with a natural key
+  needs the same decision made explicitly.
+
 
 - `prisma migrate dev` fails outright in this environment with "environment is non-interactive" (no TTY) — even `--create-only` errors if the diff has any destructive-change warning (e.g. a new `@unique` constraint). Workflow that works here: `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/<name>/migration.sql` to hand-generate the SQL, then `prisma migrate deploy` to apply it non-interactively. For a full schema replacement on the local dev DB (safe only because it's empty/disposable), drop and recreate the `public` schema first (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;` via `docker exec ... psql`) rather than trying to get `migrate dev` to reconcile drastically different old/new schemas.
 - **Prisma 7 config is deliberate, not a mistake** — don't "simplify" it back to Prisma 6-style defaults. `prisma/schema.prisma` has no `url` in the `datasource` block (it lives in `prisma.config.ts`'s `DATABASE_URL` instead); the generator sets `moduleFormat = "cjs"` and outputs to `src/generated/prisma` (not the default location); `PrismaService` constructs `PrismaClient` with a `@prisma/adapter-pg` driver adapter. These work around real Prisma 7 breaking changes (removed inline datasource URLs, ESM-only default codegen).
@@ -425,23 +595,80 @@ additive light pools in `AirfieldLighting`.
 - Never derive a new array/object *inside* a Zustand selector (e.g. `useAppStore((state) => Object.values(state.flights))`) — it returns a new reference every render, which trips `subscribeWithSelector`'s change detection into an infinite update loop ("Maximum update depth exceeded", surfaced first as a `getServerSnapshot should be cached` warning). Select the underlying record/primitive instead and derive the array in the component body — every existing store consumer in this repo already follows that split (e.g. select `flightOrder` and `flights` separately, iterate in JSX) for exactly this reason.
 - `eslint-config-next`'s React-Compiler-prep `react-hooks/immutability` rule flags R3F's standard imperative-mutation-in-`useFrame` pattern (e.g. mutating a `camera` destructured from `useThree()`). Fix used throughout this repo: read the live object off the `useFrame((state) => { state.camera... })` callback parameter instead of a top-level `useThree()` destructure — don't "fix" this by disabling the rule or reverting to the naive pattern. This will recur in every future `useFrame`-based scene component.
 - `SceneCanvas.tsx`'s R3F `<Canvas>` uses `frameloop="always"`, not `"demand"` — continuous crowd/aircraft animation needs it. `"demand"` mode is deferred to the performance phase.
-- `company-airport` has its own nested `CLAUDE.md` (just `@AGENTS.md`) and `AGENTS.md`, auto-regenerated by Next.js's own dev tooling on `next dev` — unrelated to this file, leave it as-is.
-- `company-airport` also has its own nested git repo (from `create-next-app`'s default `git init`) with uncommitted changes. `company-airport-api` and `company-airport-ai` have no git repo of their own, and the `AERIS` root itself is not a git repo.
+- `AERIS/` itself is the git repo (remote `github.com:sivarakshan18/Company_tech_modernization-`),
+  and **`company-airport` is not actually tracked by it**. The index holds a gitlink for it
+  (`git ls-files -s company-airport` → mode `160000`, commit `f87c8e9`), but there is no
+  `.gitmodules` and no `.git` inside the directory — an orphaned submodule entry left behind
+  when the nested repo was removed. So `git status` at the root reports NOTHING for the whole
+  frontend, `git add company-airport/...` fails with "is in submodule", and every change to
+  the 3D experience is invisible to version control. `company-airport-api` and
+  `company-airport-ai` ARE tracked normally. Fixing it means `git rm --cached company-airport`
+  and re-adding the directory as ordinary files (or re-registering it as a real submodule) —
+  a repo-structure decision, so do not do it silently as part of another task.
+  `company-airport` also carries a nested `CLAUDE.md` (just `@AGENTS.md`) and `AGENTS.md`,
+  auto-regenerated by Next.js's own dev tooling on `next dev` — unrelated to this file, leave
+  them as-is.
 - This machine has no `chromium-cli` and `company-airport` has no `playwright` devDependency, so browser-verifying a frontend change means `npx playwright install chromium` (downloads to `~/.cache/ms-playwright`, one-time) then running a driver script. Node's ESM resolver won't find the npx-cached `playwright` package via `NODE_PATH` — either add `playwright` as a real devDependency, or copy the driver `.mjs` into the npx cache dir (`~/.npm/_npx/<hash>/`, found via `find ~/.npm/_npx -maxdepth 4 -name playwright`) and run `node` from there so plain ESM resolution finds it.
 - drei's `<Text>` (troika-three-text, which parses/rasterizes a font on a worker + canvas and uploads an SDF texture) reliably crashes the WebGL context (`THREE.WebGLRenderer: Context Lost`, `gl.getError()` → 37442/INVALID_OPERATION) in this machine's headless/software-rendered browser (SwiftShader-class GL, confirmed via Playwright + `--no-sandbox`) — reproduced with as few as 1-2 `<Text>` instances mounted, unrelated to shadow maps or overall scene complexity (isolated by bisection). Real GPU-backed browsers render troika-three-text fine; this is specific to the sandboxed verification environment. Don't use drei's `<Text>` (or anything else that renders glyphs via an SDF/canvas texture pipeline) for in-scene 3D signage here — use flat colored geometry (bars/blocks/rings) instead and let the 2D DOM HUD carry literal text. If you need to re-verify this in the browser, watch for the same context-loss signature before concluding a change is broken — the crash is the text pipeline, not necessarily your code.
+- **A plain 2D-canvas texture IS a sanctioned way to put text in this scene — troika is
+  not.** The ban above is on the SDF/worker pipeline specifically, not on glyphs as such:
+  `ctx.fillText` into a `<canvas>` uploaded as a `CanvasTexture` is an ordinary texture
+  upload and has been verified working headlessly here. Two sites rely on it —
+  `lib/three/airfieldMarkings.ts` (the runway 09/27 numerals) and
+  `lib/three/departureBoardFace.ts` (the whole departure board) — and a third should follow
+  their conventions: draw with `sans-serif` rather than the HUD webfont (a face that
+  finishes loading AFTER the canvas is drawn leaves the texture in the fallback with nothing
+  to trigger a redraw), memoize the texture on a signature of what it actually SHOWS rather
+  than on the data object's identity (the 60s refresh poll rebuilds that record wholesale),
+  and dispose the old texture — ones we create are ours, the `useGLTF` originals are shared
+  and are not.
+- **A canvas-texture plane's proportions must be DERIVED from the canvas, never assumed.**
+  The board's canvas height is a function of its row count, so a plane sized from a constant
+  aspect stretches every glyph the moment the fleet changes size. `buildBoardFace()` returns
+  its `aspect` along with the texture, and the component computes `height = width / aspect`
+  from it. It returns the row band fractions for the same reason: the invisible pick planes
+  and the drawn rows are then the same numbers, and a layout change cannot leave the two
+  disagreeing about where row 3 is — which is silent, because a click still lands on *a* row.
+- **An invisible pick plane must be `opacity={0}`, not `visible={false}`.** three.js skips a
+  non-visible object in the raycaster entirely, so `visible={false}` gives you a mesh that
+  cannot be clicked; a fully transparent material still raycasts (material opacity is not
+  consulted). Pair it with `depthWrite={false}` so it cannot punch a hole in what is behind.
 - `@react-three/postprocessing` (tested at 3.0.5) + `postprocessing` (6.39.4) throw `TypeError: Cannot read properties of null (reading 'alpha')` inside `<EffectComposer>` on mount with this repo's `three@^0.185.1` / `@react-three/fiber@^9.7.0` — a version-compat issue with this very recent three.js release, not a usage bug (reproduced with a minimal `<EffectComposer><Bloom/></EffectComposer>`, no other scene content). The error unmounts the whole `<Canvas>` tree (blank scene, DOM HUD unaffected). Don't reach for this package pairing for Bloom/DepthOfField/Vignette-style effects until the ecosystem catches up to this three.js version — achieve "dim unfocused background" via per-material `opacity`/emissive changes instead (see `AircraftInstances.tsx`'s `dimOpacity` pattern).
 - Three.js's `GLTFExporter` (`three/examples/jsm/exporters/GLTFExporter.js`) works fine headlessly in plain Node (no DOM/WebGL needed — it only serializes an `Object3D` graph), but it calls browser-only `FileReader` internally (`new FileReader(); reader.readAsArrayBuffer(blob); reader.onloadend = ...`) to turn its internal `Blob` back into an `ArrayBuffer`/base64 string — Node has no global `FileReader`. `scripts/generate-glb-assets.mjs` polyfills a minimal one backed by Node's native `Blob.arrayBuffer()`. Two traps when writing that polyfill: (1) it must fire `onloadend`, not `onload` — `GLTFExporter` only ever sets `reader.onloadend`, so an `onload`-only polyfill silently never resolves (the exporter's callback just never fires, no error); (2) `exporter.parse(...)` doesn't return a Promise in the version bundled here — wrap it in `new Promise((resolve, reject) => exporter.parse(scene, resolve, reject, opts))` and `await` that, with a real dependency chain reaching top-level `await`, or the Node process exits before the polyfill's async `Blob.arrayBuffer()` resolves (an un-awaited `.then()` chain does not keep bare-script Node alive on its own).
 - `@gltf-transform/cli`'s output *format* (single binary `.glb` vs. JSON `.gltf` + sidecar `.bin`) is inferred entirely from the output path's file extension, not from any `meshopt`/`draco` subcommand flag — `gltf-transform meshopt in.glb out.compressed` (no `.glb` suffix) silently writes `out.compressed` as a JSON glTF plus a same-named `.bin` file instead of one binary glb. Always give the output path an explicit `.glb` extension (`scripts/compress-glb-assets.mjs` uses `file.replace(/\.glb$/, '.compressed.glb')` for exactly this reason) and delete any stray `.bin` sidecar if you hit this.
 - drei's `<Html>` scales its DOM child by camera distance when given `distanceFactor`, which visibly **softens/blurs text** on far anchors. For label/callout chrome that must stay legible, omit `distanceFactor` entirely so the card renders at a constant screen size, and use `zIndexRange` to sort focused anchors above the rest (`AircraftInstances.tsx` does both). Also note that 3D objects are often small, awkward hover targets — make the anchored DOM card itself the hover/click target rather than relying on a pointer hit against the mesh.
 - React's `react-hooks/set-state-in-effect` rule (React Compiler prep, on by default via `eslint-config-next`) rejects the common `useEffect(() => setState(new Date()), [])` clock/mount pattern as a cascading render. Use `useSyncExternalStore` instead for any external mutating source (wall-clock time, media queries, browser APIs) — see `components/hud/TopBar.tsx`. Two traps: `getSnapshot` **must** return a value that is stable within a render (floor `Date.now()` to whole seconds; returning raw `Date.now()` loops forever), and supply a `getServerSnapshot` returning `null`/a placeholder so SSR doesn't emit server-time markup that mismatches the client's first paint.
 - drei's `useGLTF` throws a Promise on first load (standard React Suspense pattern) but R3F's `<Canvas>` does **not** supply an implicit Suspense boundary — any component that calls `useGLTF` needs an ancestor `<Suspense fallback={null}>` inside the `<Canvas>` tree, or the app crashes with "A component suspended while responding to synchronous input... no fallback UI was specified." `SceneCanvas.tsx` wraps its `useGLTF` consumers (`Terminal`, `ControlTower`, `AircraftInstances`, `ExplodedAircraft`) in one shared boundary for this reason.
-- Sketchfab's `GET /v3/models/{uid}/download` is **auth-gated even when the model's own metadata says `isDownloadable: true`** — unauthenticated it returns `401 {"detail":"Authentication credentials were not provided."}`. There is no unauthenticated path to the mesh: the public model page is a JS viewer app, so `WebFetch` returns an empty document and the `website-cloner` skill can only capture Sketchfab's *page chrome* (CSS/fonts/screenshots), never the geometry. Getting a model therefore needs a personal API token (https://sketchfab.com/settings/password) exported as `SKETCHFAB_API_TOKEN`, or a file the user downloads by hand. `scripts/fetch-sketchfab-model.mjs` wraps the token path: it accepts a uid or full model URL, prefers the `glb` download when offered and otherwise converts the `gltf` zip to a single binary `.glb` via `@gltf-transform/cli copy`, and appends a credit line to `public/models/CREDITS.md`. The signed S3 URLs it receives expire in **300 seconds** (not the hour originally documented), so fetch and consume them in the same run rather than caching them.
+- Sketchfab: **check `/v3/models/{uid}` before planning around a model, every time** — several
+  requested ones have failed. `isDownloadable: false` means there is no path to the geometry at
+  all (the SFO, "Airport objects" and `10x Business People Treapl Vol01` `aeba399d…` models all
+  fail this, the last under a paid *Standard* licence) and `license: "None"` means no rights are
+  granted even if there were; substitute a CC-licensed downloadable equivalent rather than
+  abandoning the feature. Even when `isDownloadable` is true, `GET /v3/models/{uid}/download` is
+  **auth-gated** — unauthenticated it returns `401 {"detail":"Authentication credentials were not
+  provided."}` — and there is no unauthenticated fallback: the public model page is a JS viewer
+  app, so `WebFetch` returns an empty document and the `website-cloner` skill can only capture
+  Sketchfab's *page chrome*, never the mesh. It needs a personal API token
+  (https://sketchfab.com/settings/password) exported as `SKETCHFAB_API_TOKEN`.
+  `scripts/fetch-sketchfab-model.mjs` wraps that path: it takes a uid or full URL, prefers the
+  `glb` download and otherwise converts the `gltf` zip via `@gltf-transform/cli copy`, and appends
+  a credit line to `public/models/CREDITS.md`. Its signed S3 URLs expire in **300 seconds**, so
+  fetch and consume them in the same run rather than caching them.
 - `scripts/generate-glb-assets.mjs` must never silently clobber a downloaded asset. `checkin-desk.glb` is the one generated asset a user may replace with a download, so its block is guarded: the generated desk's root node is named `AERIS_GENERATED_CHECKIN_DESK`, and the generator skips the file when it exists but does not contain that marker. Node names live in the glb's uncompressed JSON chunk and survive the Meshopt pass (which rewrites buffers, not the node graph), so a plain substring check over the file is sufficient. Apply the same guard to any future asset slot meant to be filled from outside this repo. Note when checking such a marker by hand that `grep -c` on a `.glb` reports nothing useful — use `grep -ac`, or parse the JSON chunk.
 - Prefer Meshopt over Draco compression for any `.glb` this repo ships (`scripts/compress-glb-assets.mjs`'s choice) — drei's `useGLTF` bundles `MeshoptDecoder` from `three-stdlib` with no external dependency, but its `DRACOLoader` defaults to a CDN-hosted decoder path (`https://www.gstatic.com/draco/...`) unless you call `useGLTF.setDecoderPath` to self-host one. In this machine's sandboxed/offline-leaning dev environment, a CDN-dependent Draco decoder is a real risk; Meshopt has no such dependency.
 - glTF has no shadow-casting/receiving concept (it's not part of the spec), so `mesh.castShadow`/`receiveShadow` set on the original procedural primitives before a GLB swap does **not** survive an export/reload round-trip — a loaded `useGLTF` scene's meshes default to `castShadow: false`. Set these flags explicitly after load (`scene.traverse(...)`, once, inside a `useEffect` keyed on `scene` — not per-render, since `useGLTF` returns the same cached `Object3D` across every call for a given URL) if the original geometry cast/received shadows, as `Terminal.tsx`/`ControlTower.tsx` do.
-- `company-airport-api/.env` now sets `PORT=3001`, so `npm run start`/`start:dev` bind 3001 regardless of launch order — `main.ts` already does `import 'dotenv/config'` on line 1 and reads `process.env.PORT ?? 3000`, so the `.env` entry is all that was needed. Before that entry existed the backend took Nest's 3000 default, colliding with `next dev`, and every run needed a manual `PORT=3001` prefix that was easy to forget (it caused the loopback failure below three times). Don't remove the `.env` line or reintroduce a bare `npm run start:dev` as the documented way to launch the backend; `company-airport/.env.local`'s `API_BASE_URL=http://localhost:3001` is the other half of this pairing.
-- `next dev`'s actual `next-server` process sometimes survives `lsof -ti:3000 -sTCP:LISTEN | xargs kill` — the npm wrapper dies but a detached `next-server` child keeps the port bound, and the next `npm run dev` then fails with "Another next dev server is already running" pointing at a *different* port with that PID. If a dev-server restart fails that way, `ss -ltnp | grep :3000` to find the real PID and `kill -9` it directly (`pkill -f "next dev"` also works but is broad — avoid it if anything else in the shell history matches that string).
-- (Largely fixed by the `PORT=3001` `.env` entry above — kept because the failure signature is easy to misdiagnose, and a stray process squatting on 3000 can still reproduce it.) If the frontend and backend are started in the "wrong" order, `next dev` can itself land on port 3001 instead of 3000 — and since `company-airport/.env.local`'s `API_BASE_URL` hardcodes `http://localhost:3001`, the frontend's own server-side `fetch()` calls in `lib/api/client.ts` then loop back onto **itself** instead of reaching the real NestJS backend. The failure signature is distinctive and easy to misdiagnose as a backend bug: the browser/server console shows `Error: http://localhost:3001/technologies responded 404` thrown from `fetchJson`, and the dev server's own request log shows `GET /technologies 404`, `GET /projects 404`, `GET /employees 404` — those are Next.js's *own* 404 page answering its *own* incoming requests, not a real backend responding. Fix by checking `ss -ltnp | grep -E ':3000|:3001'` for what's actually bound to each port, killing whatever's on the wrong one, and restarting backend (`PORT=3001`) before frontend — confirming each one's actual bound port with `ss` before starting the next, rather than assuming `npm run dev`/`start:dev` landed where expected.
+- `company-airport-api/.env` sets `PORT=3001` and `main.ts` does `import 'dotenv/config'` on line
+  1, so the backend binds 3001 regardless of launch order; `company-airport/.env.local`'s
+  `API_BASE_URL=http://localhost:3001` is the other half of that pairing — don't remove either, and
+  don't reintroduce a bare `PORT=3001 npm run start:dev` as the documented way to launch. Without
+  it the backend takes Nest's 3000 default and collides with `next dev`, which then lands on 3001
+  itself and makes the frontend's own server-side `fetch()` loop back onto **itself**. That failure
+  reads exactly like a backend bug and is not one: `Error: http://localhost:3001/technologies
+  responded 404` thrown from `fetchJson`, with `GET /technologies 404` in the *Next* dev log —
+  Next's own 404 page answering its own request. A stray process squatting on 3000 still
+  reproduces it, and `next dev`'s detached `next-server` child often survives
+  `lsof -ti:3000 -sTCP:LISTEN | xargs kill`. Diagnose with `ss -ltnp | grep -E ':3000|:3001'` for
+  what is actually bound, `kill -9` the real PID, and start the backend before the frontend.
 - Whenever `Project.status` changes (batch job or manual action), the same request must also insert a `ProjectStatusHistory` row — Prisma has no declarative way to enforce this, so a `ProjectsModule` write path that updates `status` without writing history is a bug, not a valid shortcut. (`AiBatchService`'s scheduled run is exempt from this — it only ever writes `healthScore`/`predictedDeliveryDate`, never `status`.)
 - `nest start --watch` can end up with two instances briefly racing on the same port after several rapid file saves — the old process hasn't released the port yet when the new compiled instance tries to `listen()`, so the log shows a `NestApplication successfully started` immediately followed by `Error: listen EADDRINUSE: address already in use`. The crashed instance exits, but don't assume the *surviving* one is running your latest edit — same ambiguity as the `next-server`/port-3000 gotcha below. If you need certainty that a running dev server reflects the current code (e.g. before verifying a change), `ss -ltnp | grep :<port>` for the real PID, `kill -9` it, and start fresh rather than trusting an old watch-mode instance.
 - Derivation functions like a future `computeTakeoffSpeed` must clamp defensively and never propagate `NaN` into a 3D transform — `healthScore`/`predictedDeliveryDate` are nullable until the first AI batch run completes.
@@ -453,6 +680,103 @@ additive light pools in `AirfieldLighting`.
 - R3F treats `<Canvas gl={{...}}>` as **constructor options**: the object is read once when the `WebGLRenderer` is created and never re-applied, so changing e.g. `toneMappingExposure` there after mount silently does nothing. Anything that must change a renderer-level setting at runtime needs an imperative bridge inside the canvas — `components/experience/ExposureSync.tsx` is the pattern (read `state.gl` off the `useFrame` callback parameter, compare, assign only on change). Reading the renderer from a top-level `useThree()` destructure and assigning to it instead trips `react-hooks/immutability`, the same rule that governs `useFrame` camera mutation.
 - drei helpers that bake once (`<Environment frames={1}>`, `<ContactShadows frames={1}>`) do **not** re-render when their inputs change — that is the entire point of `frames={1}`. To make them follow a runtime switch like the day/night theme, give them a `key` that changes with it so React remounts and re-bakes. Two such helpers are siblings in `SceneCanvas.tsx`, so their keys must be distinct strings (`` key={`environment-${theme}`} `` / `` key={`contact-shadows-${theme}`} ``) — a bare `key={theme}` on both produces a duplicate-key warning and React may drop one.
 - Sketchfab asset-pack models frequently ship an **invisible collision proxy mesh** alongside the visible geometry (a material with `alphaMode: BLEND` and `baseColorFactor` alpha `0`). It renders nothing, but it is still a doubleSided blended primitive the renderer sorts every frame, and — the trap — it counts toward `Box3.setFromObject`, so any component that derives scale/grounding by measuring the loaded scene (`CheckInDesks.tsx` does exactly this) will silently shrink or float the visible model. `scripts/fetch-sketchfab-model.mjs` strips these automatically after download; keep that pass in place rather than special-casing node names in the runtime component, which is deliberately asset-agnostic.
+- **`prisma migrate diff`'s flags changed in Prisma 7** and the recipe elsewhere in this
+  file is for the older CLI. `--from-url` was REMOVED, and `--to-schema-datamodel` is now
+  `--to-schema`. The working incantation here is
+  `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`
+  (the datasource comes from `prisma.config.ts`), then `prisma migrate deploy`. The old
+  flags fail with a usage dump rather than a clear error, and if you redirect stdout to the
+  migration file you get a **zero-byte migration** that `migrate deploy` happily "applies".
+- **`simplify()` STOPS EARLY when the next collapse would exceed `error`** — the requested
+  `ratio` is a request, not a guarantee, and missing it is silent. Always assert a triangle
+  ceiling (`--max-triangles`) and, when it trips, raise `--error` rather than lowering
+  `--ratio`: error is what is binding. Also `flatten()` + `join()` must run BEFORE
+  `simplify()`, because it cannot collapse an edge spanning two meshes — the maple ships 449
+  branch meshes and plateaued at 2,813 triangles at ANY error until they were joined. Some
+  assets still have a hard floor after that (this maple 3,563, the dump truck 8,620): a soup
+  of closed shells is nearly all border edges. When decimation is spent, instance count is
+  the only lever left.
+- **A Sketchfab/SketchUp export carries its Z-up→Y-up correction on a ROOT NODE**, so a
+  geometry-space axis check reports nonsense — a maple plainly 175 units tall measured
+  "longest axis = z". Measure in WORLD space with the full node TRS composed
+  (`scripts/measure-model.mjs`) before deciding any orientation. The dump truck is authored
+  length-along-Z and needs a baked -90° about Y to match this repo's +X-forward convention;
+  without it every truck drives sideways, which is silent and plausible from above.
+- **Painting a part must strip its EMISSIVE map, not just its base colour map.** The maple's
+  leaf material ships an `emissiveTexture`, so the canopy glowed flat pale white at night
+  whatever colour the instance asked for. This is the third form of the same rule: for a
+  per-instance tint to land, the surface's own contribution has to be neutral — white base
+  colour, no base map, AND no self-illumination.
+- **A scene pack welded into ONE material cannot be part glass and part wall.** The terminal
+  building ships a single `AIRPORT` material with `alphaMode: BLEND`, which made the entire
+  building see-through (and doubleSided blending on top of that gives depth-sorting chaos).
+  `--force-opaque` in the normalizer is the fix; the glazing still reads as its painted
+  colour in the base texture.
+- **Give decorative assets their OWN `<Suspense>` boundary.** Adding the trucks to the shared
+  one made the terminal, tower, hangar and entire fleet render the `null` fallback until the
+  1.4 MB truck finished loading — the whole airport waiting on scenery. One boundary per
+  "must be there" vs "can pop in late".
+- **`useFittedModel` reports the UNROTATED extent.** If you bake an authoring rotation into a
+  wrapper group, its `size.x`/`size.z` are swapped relative to the world, so anything anchored
+  off them lands on the wrong face — it put the terminal's flight screen on the back wall and
+  drew its roof trim as a frame floating in front of the building. Swap the axes yourself, or
+  measure after rotating.
+- **A grounded model changes what "local ground" means.** `checkInLayout.DESK_FLOOR_Y` was
+  `-2.5` to compensate for the old generated shell being placed at half its height; the
+  downloaded building is grounded by `useFittedModel`, so that same constant sank the desks
+  and the entire check-in queue underground. When a building's placement convention changes,
+  every terminal-local constant has to be re-derived with it.
+- **A periodic data refresh must not be a dependency of the camera-transition effect.**
+  `hydrate()` rebuilds the flights record, so any effect subscribing to `state.flights` gets
+  a new object identity on every poll. `CameraDirector`'s transition effect did, which killed
+  and restarted the GSAP timeline every 60 seconds — and whenever a transition takes longer
+  than the refresh interval (trivially true on a software renderer) the camera then NEVER
+  arrives, leaving every nav button stuck `disabled`. It reads exactly like the
+  `lagSmoothing` stall and is a different bug. Read that data with
+  `useAppStore.getState()` inside the effect instead, and keep the dep array to step and
+  selection.
+- **drei writes an `<Instance>`'s OWN transform into the InstancedMesh matrix.** Wrapping each
+  `<Instance>` in a `<group>` and animating the group compiles, lints, throws nothing — and
+  leaves every instance at the world origin, i.e. invisible. Put the ref on the `<Instance>`
+  itself and mutate `node.position`/`node.rotation`, and give it a starting `position` prop so
+  the first frame is correct before `useFrame` runs.
+- **Fit a camera's WIDTH against the horizontal fov, not the vertical one.** Dividing a
+  half-width by `tan(fov/2)` over-pulls by the aspect ratio — about 58% at 16:10 — which
+  frames a correctly-computed subject as a small patch in a mostly empty frame. Take the max
+  of `halfWidth / (tan(halfFov) * aspect)` and `halfDepth / tan(halfFov)`.
+- **Verify HUD changes without waiting for the camera.** Panels render off `sceneStep`,
+  which `goToStep` sets synchronously — only the tween is slow. So a headless driver should
+  wait for the opening cinematic ONCE (it is unavoidable: step buttons are `disabled` while
+  it runs, and a click on a disabled button is silently dropped — which looks exactly like a
+  broken driver), then navigate through affordances that are never disabled:
+  `FlightDetailsPanel`'s "Aircraft breakdown"/"Refuel & upgrade", the detail card's
+  "Plan replacement", the toolbar's legend/anchors/hangar toggles, `ClearanceBanner`'s
+  "Review in tower", and step 6's `[data-board-project-panel]` / `[data-takeoff]`.
+  Screenshot on a fixed delay after each. Also prefer dispatching clicks
+  with `el.click()` inside `page.evaluate` over `locator.click()`, whose actionability and
+  "waiting for scheduled navigations" auto-waits hang on this canvas app.
+- **Step 6 has no DOM row hook any more** — `[data-flight-row]` went with
+  `DepartureBoardPanel`, because the rows are now painted on the 3D board. A driver picks one
+  by clicking the CANVAS and watching for `[data-board-project-panel]` to appear: scan a few
+  points down the band where the rows are drawn, with `mouse.down()` and `mouse.up()` at the
+  SAME point so `PanControls`' drag threshold is never crossed, and stop at the first hit.
+  Do not hand-compute the row's screen position from the keyframe — it silently stops
+  meaning anything the next time the framing is tuned.
+- Playwright browsers orphaned by a timed-out driver keep running and compound the problem —
+  each one holds a software-rendered WebGL context. Clean them with
+  `pkill -f 'ms-playwrigh[t]'` (bracket trick, per the `pkill` gotcha below) before
+  concluding a page is broken, and check `uptime`: this scene's settle time tracks system
+  load closely.
+- The GSAP `lagSmoothing` stall documented below is **not only about `deviceScaleFactor`** —
+  it is about frame time, so a loaded machine reproduces it at scale factor 1 and at any
+  viewport. Measured here at load average ~9: the opening transition took **121 s** at
+  1100x700 and 124 s at 1280x800 (shrinking the viewport did nothing, because the cost is
+  frames not pixels — at ~1 fps GSAP advances only 33 ms of tween per frame, so a 2.6 s
+  transition needs ~80 frames). Two consequences for any headless driver: give each
+  transition a multi-minute timeout, and note that a settle check run immediately after
+  `goto` **passes spuriously** — the step buttons are still enabled in the window before the
+  opening cinematic starts. Wait for `[data-step-index="0"]` to become disabled FIRST, then
+  wait for it to re-enable.
 - When browser-verifying this scene headlessly, keep Playwright's `deviceScaleFactor` at **1**. At 1.5 the software (SwiftShader) renderer has to fill 2400x1500 of a shadow-mapped, IBL-lit scene per frame, frame times blow past GSAP's `lagSmoothing` threshold (500ms), and GSAP then advances the camera timeline by only ~33ms of tween time per real frame. A 2.4s transition can take minutes of wall clock to finish, `isTransitioning` stays true the whole time, and every step button in `OpsToolbar` renders `disabled` — which looks exactly like a broken/never-wired toolbar. It is a verification-environment artifact, not an app bug: at `deviceScaleFactor: 1` the same page settles in a couple of seconds. Confirm by polling the buttons' `disabled` attribute before concluding the nav is broken.
 - The HUD contains only controls that actually do something, by explicit user preference. `components/hud/TopBar.tsx` still exists but is **intentionally not mounted** — it is a faithful reproduction of the reference dashboard's top bar whose search/notifications/messages/help/settings/Invite/avatar controls have no behaviour behind them — and `OpsToolbar`'s "Auto" dropdown chip was removed for the same reason. Don't mount `TopBar`, restore that chip, or add placeholder affordances for compositional balance; if a control has no handler and no feature behind it, leave it out.
 - Two R3F components that must stay in lockstep during a continuous per-frame sequence spanning a whole step (e.g. step 9's `CameraDirector` chase and `ExplodedAircraft`'s flight path, both driven by the same `lib/three/departureLayout.ts` progress math) can each independently capture their own `state.clock.elapsedTime` into a local "start" ref on the first `useFrame` tick after `isTransitioning` flips false, instead of writing a shared start-time into Zustand — R3F runs every mounted component's `useFrame` callback off the same clock within one requestAnimationFrame tick, so both refs land on the identical elapsedTime and stay perfectly in sync without a per-frame store write (ARCHITECTURE.md Section B's "continuous scalars stay local" rule extends to this cross-component case too).
@@ -505,7 +829,7 @@ additive light pools in `AirfieldLighting`.
   driver that searches the whole document for a button by its text will find the invisible
   dashboard's copy, not the one on screen, and silently act on a different project. It cost
   two wrong verification runs. Scope queries to a test hook (`[data-clearance-banner]`,
-  `[data-step-index]`, `[data-flight-row]`) rather than to text, and note that
+  `[data-step-index]`, `[data-board-project-panel]`) rather than to text, and note that
   `[...document.querySelectorAll('div')].find(d => d.textContent.includes(...))` returns the
   OUTERMOST matching ancestor — usually the root — which has the same effect.
 - **A gated animation must freeze its clock, not just clamp its output.** The departure holds
@@ -538,6 +862,29 @@ additive light pools in `AirfieldLighting`.
   an empty runway — the camera flew the whole departure while the aeroplane sat on its stand.
   `departureCeiling()` in `lib/hud/readiness.ts` is shared by both, for the same reason
   `liveryColorFor` is shared by the fleet and the hero aircraft.
+- **The departure now has TWO origins, and every consumer must resolve it the same way.**
+  A flight reached through the refuel stand pushes back off the service pad; one launched
+  from the departure board pushes back off its own gate, on the `'gate'` route that already
+  existed for the portfolio view. `resolveDepartureStart(previousStep, flight)` in
+  `departureLayout.ts` is the single answer — derived, not stored, so the aircraft, the
+  chase, the step-9 arrival tween and the tow effect cannot disagree. Two traps that are
+  entirely silent: **(1)** `getDeparturePose` takes an `origin` parameter that DEFAULTS to
+  `'servicePad'`, so a caller that passes its origin to `getDepartureRoute` but forgets it
+  here measures gates and ceilings on one route while flying another; **(2)** the tow effect
+  in `ExplodedAircraft` must SKIP its tween for a gate departure, or it drags the aircraft
+  toward the service stand for the length of the camera's arrival tween and the departure
+  branch then snaps it back to the gate on the first un-transitioning frame.
+- **An effect that retargets the camera must depend on the selected flight's ID, never on
+  the flight OBJECT.** `hydrate()` rebuilds the flights record every 60 seconds, so an object
+  dependency kills and restarts the GSAP timeline on every poll — and any transition slower
+  than the refresh interval (trivially true on this software renderer) then NEVER completes,
+  leaving `isTransitioning` stuck true and every nav button `disabled`. The flights *list*
+  had already been moved to `getState()` for exactly this reason; `selectedFlight` was missed
+  and stayed a dependency until the departure board shipped, where it showed up immediately
+  because board → takeoff is a three-step jump routed through the overview via-point, i.e.
+  the longest timeline in the app. It reads exactly like the GSAP `lagSmoothing` stall and is
+  a different bug: read the object with `useAppStore.getState()` inside the effect and keep
+  the dep array to `[sceneStep, selectedFlightId, fleetSize]`.
 - **A generated .glb's nominal dimensions are not its shipped ones.** `terminal.glb` is
   documented (and generated) as 34 x 5 x 16, but the built file measures **35.2 x 7.28 x 21.8
   with its roof at local y = 3.2**, not 2.5 — the generator's roofline, signage band and
@@ -586,10 +933,11 @@ additive light pools in `AirfieldLighting`.
 - A HUD panel that reserves screen width for a component that is not mounted can **hide the
   geometry its own step is about**. `DepartureBoardPanel` spanned `left-216px` to
   `right-384px` — the right inset held space for the never-mounted `AnalyticsDrawer` — which
-  put the board structure squarely behind it, so step 6 appeared to show nothing. It is now a
-  bounded-width card, and step 6's keyframe pans its look-at 28 units west and widens its fov
-  (`offsetLookAt` in `cameraKeyframes.ts`) so the board lands in the clear right-hand third.
-  Moving the look-at rather than the camera keeps the approach angle authored for the zone.
+  put the board structure squarely behind it, so step 6 appeared to show nothing. That panel
+  is now DELETED and the board carries the step itself, so the compensating camera dodge went
+  with it: step 6's `offsetLookAt` shrank from −28 units to −2, which is only clearing the
+  300px left rail. The general rule survives its original case — moving the look-at rather
+  than the camera keeps the approach angle authored for the zone.
   Step 2 uses the same helper for a related reason: the subject of check-in is the queue,
   which stands a dozen units nearer the camera than the checkIn zone centre, so a centred
   framing left it on the bottom edge with half the frame given over to terminal roof. When a
@@ -621,22 +969,35 @@ additive light pools in `AirfieldLighting`.
   standard skinning path and reproduces it exactly, but only if attributes are read through
   the accessor API (`fromBufferAttribute`/`getX`); the same interleaving and normalization
   traps as `airframeGeometry.ts` apply verbatim.
-- Character assets from Ready-Player-Me-style pipelines face **-Z**, not the +Z that
-  `Object3D.lookAt` and `Math.atan2(tangent.x, tangent.z)` assume. A figure that should face
-  a desk to its -Z therefore needs yaw **0**, and a walking one needs the tangent yaw plus
-  `Math.PI`. Getting this backwards is silent and looks plausible from above — verify by
-  screenshot from a low angle, where a queue of people facing away from the desk is obvious.
+- **The BAKED crowd figure faces +Z**, and this entry said the opposite for two phases.
+  Ready-Player-Me-style assets are commonly authored -Z-forward, so `FACING_..._YAW` was 0
+  and walkers took the tangent yaw plus `Math.PI` — and the whole queue stood with its back
+  to what it was queueing for the entire time. The reason the file's own convention does not
+  decide this: `lib/three/personModel.ts` does not RENDER the asset, it bakes it, pushing
+  every vertex through `mesh.matrixWorld`, and this glb carries a half-turn on an ancestor
+  node. So the geometry that reaches the `InstancedMesh` points at +Z whatever the source
+  says. A queueing figure therefore needs a **half turn**, and a walker needs the plain
+  `Math.atan2(tangent.x, tangent.z)` with **no** offset.
+  Three things follow. Anything else derived from "forward" flips with it — the cabin bags
+  were placed against the -Z assumption and sat in front of their owners, between them and
+  the gate. A low-angle screenshot is **not** sufficient to check it: from any elevated
+  angle a person facing away and a person facing you are the same silhouette, which is
+  exactly how this survived. Crop and magnify until collars, shirt fronts and bag positions
+  are legible, and check those.
+- **Nothing roofed at head height survives step 2's camera.** The check-in canopy — a slab
+  at 4.6 units with recessed ceiling panels — hid the gates, the heads of every queue and
+  the whole interaction the step exists to show. Step 2 looks DOWN at roughly twenty
+  degrees, so a roof at height h occludes about `h / tan(20°)` ≈ 13 units of floor behind
+  its leading edge, and there is no overhang depth that avoids it: the gates are 13 units
+  back from the canopy's front by construction. Entrance lighting therefore lives ON the
+  facade (`CheckInCanopy` is a valance, a painted band, lit glazing and apron pools, despite
+  its name), not over the floor. The same arithmetic applies to any future soffit, gantry or
+  jet-bridge roof near a downward-looking step.
 - Alternating a per-item lateral offset "so neighbours do not collide" can do the opposite at
   a fixed pitch. The check-in queues sit on a 6-unit desk pitch with a 2.8-unit return aisle:
   swinging lane *n* right and lane *n+1* left put the two aisles **0.4 units apart** and two
   people walked through each other. Offsetting every lane the same way puts each aisle in its
   own gap. Check the arithmetic against the pitch rather than trusting the symmetry.
-- Sketchfab metadata must be checked before planning around a model, every time — several
-  requested ones have failed. `10x Business People Treapl Vol01` (`aeba399d…`) is
-  `isDownloadable: false` under a paid *Standard* licence, as are the SFO and "Airport
-  objects" models: there is no path to the geometry and no rights granted. The check is two
-  fields of `/v3/models/{uid}`; do it before promising an asset, and substitute a
-  CC-licensed downloadable equivalent rather than abandoning the feature.
 - A model can contain **several nodes sharing one name**. `scripts/normalize-aircraft-model.mjs`
   renames every mesh child to `airframe`, and `join()` merges by material — so a model with
   two materials ships two nodes both called `airframe`. drei's `nodes` map is keyed by name,
@@ -675,12 +1036,6 @@ additive light pools in `AirfieldLighting`.
   DEPTH, so the desk overran its bay and intersected the terminal facade. Bound **every** axis
   the caller cares about (`lib/three/fittedModel.ts`'s `ModelBay`), which makes that class of
   collision impossible for any replacement asset.
-- Sketchfab models are not uniformly usable and the metadata must be checked before planning
-  around one. `isDownloadable: false` means there is no path to the geometry at all (the SFO
-  and "Airport objects" models both fail this), and `license: "None"` means no rights are
-  granted even if there were. Check `/v3/models/{uid}` for both before promising an asset.
-  Also: the signed download URLs expire in **300 seconds**, not the ~1 hour previously
-  documented here — fetch and consume them in a single run.
 
 ## Conventions
 
