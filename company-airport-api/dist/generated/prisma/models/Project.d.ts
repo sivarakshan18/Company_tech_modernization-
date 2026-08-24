@@ -26,6 +26,7 @@ export type ProjectMinAggregateOutputType = {
     description: string | null;
     status: $Enums.ProjectStatus | null;
     priority: $Enums.Priority | null;
+    projectType: $Enums.ProjectType | null;
     startDate: Date | null;
     targetDate: Date | null;
     actualDeliveryDate: Date | null;
@@ -46,6 +47,7 @@ export type ProjectMaxAggregateOutputType = {
     description: string | null;
     status: $Enums.ProjectStatus | null;
     priority: $Enums.Priority | null;
+    projectType: $Enums.ProjectType | null;
     startDate: Date | null;
     targetDate: Date | null;
     actualDeliveryDate: Date | null;
@@ -66,6 +68,7 @@ export type ProjectCountAggregateOutputType = {
     description: number;
     status: number;
     priority: number;
+    projectType: number;
     startDate: number;
     targetDate: number;
     actualDeliveryDate: number;
@@ -97,6 +100,7 @@ export type ProjectMinAggregateInputType = {
     description?: true;
     status?: true;
     priority?: true;
+    projectType?: true;
     startDate?: true;
     targetDate?: true;
     actualDeliveryDate?: true;
@@ -117,6 +121,7 @@ export type ProjectMaxAggregateInputType = {
     description?: true;
     status?: true;
     priority?: true;
+    projectType?: true;
     startDate?: true;
     targetDate?: true;
     actualDeliveryDate?: true;
@@ -137,6 +142,7 @@ export type ProjectCountAggregateInputType = {
     description?: true;
     status?: true;
     priority?: true;
+    projectType?: true;
     startDate?: true;
     targetDate?: true;
     actualDeliveryDate?: true;
@@ -186,6 +192,7 @@ export type ProjectGroupByOutputType = {
     description: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType: $Enums.ProjectType | null;
     startDate: Date;
     targetDate: Date;
     actualDeliveryDate: Date | null;
@@ -217,6 +224,7 @@ export type ProjectWhereInput = {
     description?: Prisma.StringNullableFilter<"Project"> | string | null;
     status?: Prisma.EnumProjectStatusFilter<"Project"> | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFilter<"Project"> | $Enums.Priority;
+    projectType?: Prisma.EnumProjectTypeNullableFilter<"Project"> | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFilter<"Project"> | Date | string;
     targetDate?: Prisma.DateTimeFilter<"Project"> | Date | string;
     actualDeliveryDate?: Prisma.DateTimeNullableFilter<"Project"> | Date | string | null;
@@ -243,6 +251,7 @@ export type ProjectOrderByWithRelationInput = {
     description?: Prisma.SortOrderInput | Prisma.SortOrder;
     status?: Prisma.SortOrder;
     priority?: Prisma.SortOrder;
+    projectType?: Prisma.SortOrderInput | Prisma.SortOrder;
     startDate?: Prisma.SortOrder;
     targetDate?: Prisma.SortOrder;
     actualDeliveryDate?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -272,6 +281,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
     description?: Prisma.StringNullableFilter<"Project"> | string | null;
     status?: Prisma.EnumProjectStatusFilter<"Project"> | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFilter<"Project"> | $Enums.Priority;
+    projectType?: Prisma.EnumProjectTypeNullableFilter<"Project"> | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFilter<"Project"> | Date | string;
     targetDate?: Prisma.DateTimeFilter<"Project"> | Date | string;
     actualDeliveryDate?: Prisma.DateTimeNullableFilter<"Project"> | Date | string | null;
@@ -298,6 +308,7 @@ export type ProjectOrderByWithAggregationInput = {
     description?: Prisma.SortOrderInput | Prisma.SortOrder;
     status?: Prisma.SortOrder;
     priority?: Prisma.SortOrder;
+    projectType?: Prisma.SortOrderInput | Prisma.SortOrder;
     startDate?: Prisma.SortOrder;
     targetDate?: Prisma.SortOrder;
     actualDeliveryDate?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -326,6 +337,7 @@ export type ProjectScalarWhereWithAggregatesInput = {
     description?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null;
     status?: Prisma.EnumProjectStatusWithAggregatesFilter<"Project"> | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityWithAggregatesFilter<"Project"> | $Enums.Priority;
+    projectType?: Prisma.EnumProjectTypeNullableWithAggregatesFilter<"Project"> | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeWithAggregatesFilter<"Project"> | Date | string;
     targetDate?: Prisma.DateTimeWithAggregatesFilter<"Project"> | Date | string;
     actualDeliveryDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Project"> | Date | string | null;
@@ -346,6 +358,7 @@ export type ProjectCreateInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -370,6 +383,7 @@ export type ProjectUncheckedCreateInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -394,6 +408,7 @@ export type ProjectUpdateInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -418,6 +433,7 @@ export type ProjectUncheckedUpdateInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -442,6 +458,7 @@ export type ProjectCreateManyInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -462,6 +479,7 @@ export type ProjectUpdateManyMutationInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -480,6 +498,7 @@ export type ProjectUncheckedUpdateManyInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -508,6 +527,7 @@ export type ProjectCountOrderByAggregateInput = {
     description?: Prisma.SortOrder;
     status?: Prisma.SortOrder;
     priority?: Prisma.SortOrder;
+    projectType?: Prisma.SortOrder;
     startDate?: Prisma.SortOrder;
     targetDate?: Prisma.SortOrder;
     actualDeliveryDate?: Prisma.SortOrder;
@@ -533,6 +553,7 @@ export type ProjectMaxOrderByAggregateInput = {
     description?: Prisma.SortOrder;
     status?: Prisma.SortOrder;
     priority?: Prisma.SortOrder;
+    projectType?: Prisma.SortOrder;
     startDate?: Prisma.SortOrder;
     targetDate?: Prisma.SortOrder;
     actualDeliveryDate?: Prisma.SortOrder;
@@ -553,6 +574,7 @@ export type ProjectMinOrderByAggregateInput = {
     description?: Prisma.SortOrder;
     status?: Prisma.SortOrder;
     priority?: Prisma.SortOrder;
+    projectType?: Prisma.SortOrder;
     startDate?: Prisma.SortOrder;
     targetDate?: Prisma.SortOrder;
     actualDeliveryDate?: Prisma.SortOrder;
@@ -657,6 +679,9 @@ export type EnumProjectStatusFieldUpdateOperationsInput = {
 export type EnumPriorityFieldUpdateOperationsInput = {
     set?: $Enums.Priority;
 };
+export type NullableEnumProjectTypeFieldUpdateOperationsInput = {
+    set?: $Enums.ProjectType | null;
+};
 export type FloatFieldUpdateOperationsInput = {
     set?: number;
     increment?: number;
@@ -719,6 +744,7 @@ export type ProjectCreateWithoutProjectManagerInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -742,6 +768,7 @@ export type ProjectUncheckedCreateWithoutProjectManagerInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -789,6 +816,7 @@ export type ProjectScalarWhereInput = {
     description?: Prisma.StringNullableFilter<"Project"> | string | null;
     status?: Prisma.EnumProjectStatusFilter<"Project"> | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFilter<"Project"> | $Enums.Priority;
+    projectType?: Prisma.EnumProjectTypeNullableFilter<"Project"> | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFilter<"Project"> | Date | string;
     targetDate?: Prisma.DateTimeFilter<"Project"> | Date | string;
     actualDeliveryDate?: Prisma.DateTimeNullableFilter<"Project"> | Date | string | null;
@@ -809,6 +837,7 @@ export type ProjectCreateWithoutBusinessCapabilityInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -832,6 +861,7 @@ export type ProjectUncheckedCreateWithoutBusinessCapabilityInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -876,6 +906,7 @@ export type ProjectCreateWithoutStatusHistoryInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -899,6 +930,7 @@ export type ProjectUncheckedCreateWithoutStatusHistoryInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -935,6 +967,7 @@ export type ProjectUpdateWithoutStatusHistoryInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -958,6 +991,7 @@ export type ProjectUncheckedUpdateWithoutStatusHistoryInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -981,6 +1015,7 @@ export type ProjectCreateWithoutFeaturesInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1004,6 +1039,7 @@ export type ProjectUncheckedCreateWithoutFeaturesInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1040,6 +1076,7 @@ export type ProjectUpdateWithoutFeaturesInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1063,6 +1100,7 @@ export type ProjectUncheckedUpdateWithoutFeaturesInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1086,6 +1124,7 @@ export type ProjectCreateWithoutTechnologiesInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1109,6 +1148,7 @@ export type ProjectUncheckedCreateWithoutTechnologiesInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1145,6 +1185,7 @@ export type ProjectUpdateWithoutTechnologiesInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1168,6 +1209,7 @@ export type ProjectUncheckedUpdateWithoutTechnologiesInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1191,6 +1233,7 @@ export type ProjectCreateWithoutTeamEmployeesInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1214,6 +1257,7 @@ export type ProjectUncheckedCreateWithoutTeamEmployeesInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1250,6 +1294,7 @@ export type ProjectUpdateWithoutTeamEmployeesInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1273,6 +1318,7 @@ export type ProjectUncheckedUpdateWithoutTeamEmployeesInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1296,6 +1342,7 @@ export type ProjectCreateManyProjectManagerInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1315,6 +1362,7 @@ export type ProjectUpdateWithoutProjectManagerInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1338,6 +1386,7 @@ export type ProjectUncheckedUpdateWithoutProjectManagerInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1361,6 +1410,7 @@ export type ProjectUncheckedUpdateManyWithoutProjectManagerInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1380,6 +1430,7 @@ export type ProjectCreateManyBusinessCapabilityInput = {
     description?: string | null;
     status: $Enums.ProjectStatus;
     priority: $Enums.Priority;
+    projectType?: $Enums.ProjectType | null;
     startDate: Date | string;
     targetDate: Date | string;
     actualDeliveryDate?: Date | string | null;
@@ -1399,6 +1450,7 @@ export type ProjectUpdateWithoutBusinessCapabilityInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1422,6 +1474,7 @@ export type ProjectUncheckedUpdateWithoutBusinessCapabilityInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1445,6 +1498,7 @@ export type ProjectUncheckedUpdateManyWithoutBusinessCapabilityInput = {
     description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus;
     priority?: Prisma.EnumPriorityFieldUpdateOperationsInput | $Enums.Priority;
+    projectType?: Prisma.NullableEnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType | null;
     startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     targetDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     actualDeliveryDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1491,6 +1545,7 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     description?: boolean;
     status?: boolean;
     priority?: boolean;
+    projectType?: boolean;
     startDate?: boolean;
     targetDate?: boolean;
     actualDeliveryDate?: boolean;
@@ -1518,6 +1573,7 @@ export type ProjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
     description?: boolean;
     status?: boolean;
     priority?: boolean;
+    projectType?: boolean;
     startDate?: boolean;
     targetDate?: boolean;
     actualDeliveryDate?: boolean;
@@ -1540,6 +1596,7 @@ export type ProjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
     description?: boolean;
     status?: boolean;
     priority?: boolean;
+    projectType?: boolean;
     startDate?: boolean;
     targetDate?: boolean;
     actualDeliveryDate?: boolean;
@@ -1562,6 +1619,7 @@ export type ProjectSelectScalar = {
     description?: boolean;
     status?: boolean;
     priority?: boolean;
+    projectType?: boolean;
     startDate?: boolean;
     targetDate?: boolean;
     actualDeliveryDate?: boolean;
@@ -1575,7 +1633,7 @@ export type ProjectSelectScalar = {
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "status" | "priority" | "startDate" | "targetDate" | "actualDeliveryDate" | "predictedDeliveryDate" | "completionPct" | "healthScore" | "businessCriticalityRating" | "projectManagerId" | "businessCapabilityId" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>;
+export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "status" | "priority" | "projectType" | "startDate" | "targetDate" | "actualDeliveryDate" | "predictedDeliveryDate" | "completionPct" | "healthScore" | "businessCriticalityRating" | "projectManagerId" | "businessCapabilityId" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>;
 export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     projectManager?: boolean | Prisma.Project$projectManagerArgs<ExtArgs>;
     businessCapability?: boolean | Prisma.Project$businessCapabilityArgs<ExtArgs>;
@@ -1610,6 +1668,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
         description: string | null;
         status: $Enums.ProjectStatus;
         priority: $Enums.Priority;
+        projectType: $Enums.ProjectType | null;
         startDate: Date;
         targetDate: Date;
         actualDeliveryDate: Date | null;
@@ -1691,6 +1750,7 @@ export interface ProjectFieldRefs {
     readonly description: Prisma.FieldRef<"Project", 'String'>;
     readonly status: Prisma.FieldRef<"Project", 'ProjectStatus'>;
     readonly priority: Prisma.FieldRef<"Project", 'Priority'>;
+    readonly projectType: Prisma.FieldRef<"Project", 'ProjectType'>;
     readonly startDate: Prisma.FieldRef<"Project", 'DateTime'>;
     readonly targetDate: Prisma.FieldRef<"Project", 'DateTime'>;
     readonly actualDeliveryDate: Prisma.FieldRef<"Project", 'DateTime'>;

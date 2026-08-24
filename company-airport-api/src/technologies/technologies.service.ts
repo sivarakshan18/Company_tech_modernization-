@@ -8,9 +8,16 @@ export class TechnologiesService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * The catalog with its derived governance signals attached: lifecycle risk (from
-   * `eolDate`, computed at read time) and duplicate detection (two rows sharing a
-   * `name` means two versions of the same technology are in use somewhere).
+   * The catalog, with ADOPTION attached: which projects use each technology.
+   *
+   * This is the reverse of the project panel's "technologies used" list, and together the
+   * two directions are the whole of what technology means in this product now —
+   * Project -> Technologies, Technology -> Projects. The `ProjectTechnology` join already
+   * held it; nothing new is stored.
+   *
+   * `risk` and `duplicate` are still computed and still returned, because analytics and
+   * the CSV export read them. They are simply no longer the point, and the product UI no
+   * longer presents technology as something to be modernised.
    */
   async findAll() {
     const technologies = await this.prisma.technology.findMany({
@@ -21,7 +28,22 @@ export class TechnologiesService {
           take: 1,
           orderBy: { createdAt: 'desc' },
         },
-        projects: { where: { project: { deletedAt: null } } },
+        // The project rows themselves, not just the join — the reverse view names them.
+        projects: {
+          where: { project: { deletedAt: null } },
+          include: {
+            project: {
+              select: {
+                id: true,
+                code: true,
+                name: true,
+                status: true,
+                projectType: true,
+                completionPct: true,
+              },
+            },
+          },
+        },
       },
       orderBy: [{ name: 'asc' }, { version: 'asc' }],
     });
@@ -40,6 +62,8 @@ export class TechnologiesService {
     return technologies.map((technology) => ({
       ...technology,
       risk: deriveTechRisk(technology, now),
+      /** Adoption: the projects actually using this technology. */
+      usedByProjects: technology.projects.map((link) => link.project),
       projectCount: technology.projects.length,
       duplicate: {
         isDuplicate: (versionsByName.get(technology.name) ?? 1) > 1,

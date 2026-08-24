@@ -5,120 +5,120 @@ export declare class EmployeesController {
     constructor(employeesService: EmployeesService);
     findAll(): import("../generated/prisma/internal/prismaNamespace").PrismaPromise<({
         skills: {
-            name: string;
-            proficiency: number;
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            proficiency: number;
         }[];
         projectAssignments: {
-            projectId: string;
-            roleOnProject: string | null;
             employeeId: string;
-            unassignedAt: Date | null;
+            projectId: string;
             assignedAt: Date;
+            unassignedAt: Date | null;
+            roleOnProject: string | null;
         }[];
     } & {
+        id: string;
         name: string;
         email: string;
+        avatarUrl: string | null;
         department: import("../generated/prisma/enums").Department;
         team: string;
         role: string;
         experienceYears: number;
         isAvailableForAssignment: boolean;
-        avatarUrl: string | null;
-        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
     })[]>;
     findOne(id: string): Promise<{
         skills: {
-            name: string;
-            proficiency: number;
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            proficiency: number;
         }[];
         projectAssignments: {
-            projectId: string;
-            roleOnProject: string | null;
             employeeId: string;
-            unassignedAt: Date | null;
+            projectId: string;
             assignedAt: Date;
+            unassignedAt: Date | null;
+            roleOnProject: string | null;
         }[];
     } & {
+        id: string;
         name: string;
         email: string;
+        avatarUrl: string | null;
         department: import("../generated/prisma/enums").Department;
         team: string;
         role: string;
         experienceYears: number;
         isAvailableForAssignment: boolean;
-        avatarUrl: string | null;
-        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
     }>;
     create(body: CreateEmployeeDto): Promise<{
         skills: {
-            name: string;
-            proficiency: number;
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            proficiency: number;
         }[];
         projectAssignments: {
-            projectId: string;
-            roleOnProject: string | null;
             employeeId: string;
-            unassignedAt: Date | null;
+            projectId: string;
             assignedAt: Date;
+            unassignedAt: Date | null;
+            roleOnProject: string | null;
         }[];
     } & {
+        id: string;
         name: string;
         email: string;
+        avatarUrl: string | null;
         department: import("../generated/prisma/enums").Department;
         team: string;
         role: string;
         experienceYears: number;
         isAvailableForAssignment: boolean;
-        avatarUrl: string | null;
-        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
     }>;
     update(id: string, body: UpdateEmployeeDto): Promise<{
         skills: {
-            name: string;
-            proficiency: number;
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            proficiency: number;
         }[];
         projectAssignments: {
-            projectId: string;
-            roleOnProject: string | null;
             employeeId: string;
-            unassignedAt: Date | null;
+            projectId: string;
             assignedAt: Date;
+            unassignedAt: Date | null;
+            roleOnProject: string | null;
         }[];
     } & {
+        id: string;
         name: string;
         email: string;
+        avatarUrl: string | null;
         department: import("../generated/prisma/enums").Department;
         team: string;
         role: string;
         experienceYears: number;
         isAvailableForAssignment: boolean;
-        avatarUrl: string | null;
-        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
@@ -129,60 +129,60 @@ export declare class EmployeesController {
     }>;
     assign(id: string, body: AssignProjectDto): Promise<{
         skills: {
-            name: string;
-            proficiency: number;
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            proficiency: number;
         }[];
         projectAssignments: {
-            projectId: string;
-            roleOnProject: string | null;
             employeeId: string;
-            unassignedAt: Date | null;
+            projectId: string;
             assignedAt: Date;
+            unassignedAt: Date | null;
+            roleOnProject: string | null;
         }[];
     } & {
+        id: string;
         name: string;
         email: string;
+        avatarUrl: string | null;
         department: import("../generated/prisma/enums").Department;
         team: string;
         role: string;
         experienceYears: number;
         isAvailableForAssignment: boolean;
-        avatarUrl: string | null;
-        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
     }>;
     unassign(id: string): Promise<{
         skills: {
-            name: string;
-            proficiency: number;
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            proficiency: number;
         }[];
         projectAssignments: {
-            projectId: string;
-            roleOnProject: string | null;
             employeeId: string;
-            unassignedAt: Date | null;
+            projectId: string;
             assignedAt: Date;
+            unassignedAt: Date | null;
+            roleOnProject: string | null;
         }[];
     } & {
+        id: string;
         name: string;
         email: string;
+        avatarUrl: string | null;
         department: import("../generated/prisma/enums").Department;
         team: string;
         role: string;
         experienceYears: number;
         isAvailableForAssignment: boolean;
-        avatarUrl: string | null;
-        id: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;

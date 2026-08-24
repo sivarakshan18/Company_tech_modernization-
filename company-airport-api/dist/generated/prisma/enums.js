@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FeatureReusability = exports.RecommendationStatus = exports.ModernizationReadiness = exports.TechLifecycleState = exports.TechCategory = exports.ProjectStatus = exports.Priority = exports.Department = void 0;
+exports.FeatureReusability = exports.RecommendationStatus = exports.ModernizationReadiness = exports.TechLifecycleState = exports.TechCategory = exports.ProjectStatus = exports.ProjectType = exports.Priority = exports.Department = void 0;
 exports.Department = {
     Engineering: 'Engineering',
     Product: 'Product',
@@ -15,6 +15,10 @@ exports.Priority = {
     Medium: 'Medium',
     High: 'High',
     Critical: 'Critical'
+};
+exports.ProjectType = {
+    ClientProject: 'ClientProject',
+    CompanyProduct: 'CompanyProduct'
 };
 exports.ProjectStatus = {
     Planning: 'Planning',

@@ -117,6 +117,7 @@ exports.ProjectScalarFieldEnum = {
     description: 'description',
     status: 'status',
     priority: 'priority',
+    projectType: 'projectType',
     startDate: 'startDate',
     targetDate: 'targetDate',
     actualDeliveryDate: 'actualDeliveryDate',

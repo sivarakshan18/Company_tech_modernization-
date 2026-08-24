@@ -8,6 +8,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 
+import { isValidCreateProject } from './dto/create-project.dto';
+import type { CreateProjectDto } from './dto/create-project.dto';
 import { isValidProjectStatus } from './dto/update-project-status.dto';
 import type { UpdateProjectStatusDto } from './dto/update-project-status.dto';
 import { isValidReplaceTechnology } from './dto/replace-technology.dto';
@@ -21,6 +23,26 @@ export class ProjectsController {
   @Get()
   findAll() {
     return this.projectsService.findAll();
+  }
+
+  /** One project with the same derived intelligence the list carries. */
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.projectsService.findOne(id);
+  }
+
+  /**
+   * Create a project (the "+" gate). `code` is server-generated and
+   * healthScore/predictedDeliveryDate are AI-owned — none are read from the body.
+   */
+  @Post()
+  create(@Body() body: CreateProjectDto) {
+    if (!isValidCreateProject(body)) {
+      throw new BadRequestException(
+        'body must contain name, priority, valid start/target dates (target >= start) and an integer businessCriticalityRating 1..5',
+      );
+    }
+    return this.projectsService.create(body);
   }
 
   @Patch(':id/status')

@@ -75,6 +75,7 @@ Zustand is the **only** bridge between DOM and R3F (`subscribeWithSelector` + sl
 enum Department { Engineering Product Design DataAi @map("Data/AI") Operations Sales Executive }
 enum Priority { Low Medium High Critical }
 enum ProjectStatus { Planning OnTrack AtRisk Delayed Active Delivered }
+enum ProjectType { ClientProject @map("Client Project") CompanyProduct @map("Company Product") }
 enum TechCategory { frontend backend database infrastructure aiMl @map("ai-ml") devops security }
 enum TechLifecycleState { Supported Deprecated }
 enum ModernizationReadiness { Ready NeedsUpgrade @map("Needs Upgrade") }
@@ -97,6 +98,7 @@ model BusinessCapability {                 // the business/product area a Projec
 
 model Project {                            // was "Flight"
   id, code (unique), name, description?
+  projectType: ProjectType?                // Client Project | Company Product; nullable = Unclassified
   status: ProjectStatus                    // current value, denormalized for fast filtering
   priority: Priority
   startDate, targetDate: DateTime
@@ -156,7 +158,7 @@ what keeps the nine steps in agreement with the layout when the layout moves.
 |---|---|---|---|
 | 1. Open Airport | — (`OVERVIEW_POSE`, framed on `CONTENT_BOUNDS`) | — | Cinematic low-oblique establishing shot over the whole site |
 | 2. Check-In | `checkIn` | Employee cards (Dept/Team/Role/Skills) | Instanced crowd — one baked character per employee — QUEUEING behind rope barriers at the desks, the line stepping forward in lockstep |
-| 3. Our Flights | `gateApron` | Project name labels | Instanced fleet parked nose-in; camera distance fitted to the fleet size; hover→`hoveredFlightId` |
+| 3. Our Flights | `gateApron` | Painted gate numbers; hover card per aircraft | Instanced fleet parked at NUMBERED gates on a painted apron (lead-ins, taxilane, staging boxes — one canvas texture); labels are hover-only by default; the padded grid's spare slot is the glowing "+" CREATE gate (click → `ProjectForm`); a created project's aircraft taxis in live; camera distance fitted to the fleet size |
 | 4. Select Flight | `heroStand` | Start/Target Date, Progress, Priority | Selected aircraft de-instanced, scaled by `HERO_SCALE`, and **towed** from its gate to the isolated hero stand |
 | 5. Flight Breakdown | `heroStand` | Tech-to-part labels | GSAP-tweened `explodeAmount`; camera orbits the hero stand |
 | 6. Departure Board | `departureBoard` | Project, status, progress, gate, predicted — **on the board itself** | The physical board IS the interface: a canvas-texture face carries the live rows, each row is clickable, and picking one selects the project (highlighting its parked aircraft) and opens the small `ProjectContextPanel` **without leaving the step** |
@@ -399,9 +401,194 @@ Gotchas — those are the sections that change behaviour. This list is a shipped
     - **Camera**: the step-6 approach moved from `[14, 14, 44]` to `[3, 10, 29]` at fov 42,
       and the `offsetLookAt` dodge shrank from −28 to −2 — that offset existed only to clear
       the deleted DOM table, and now only clears the 300px left rail.
+24. **The Apron Is The Interface** ✅ — real gates, a "+" gate, and full project creation.
+    - **The jet-bridge pier slabs are deleted** (`components/scene/JetBridges.tsx` and its
+      helpers `PIER_OFFSET_Z`/`standRowsZ`/`standById`). They read as display shelves, and
+      gate departures taxied straight through them — nothing asserted against pier
+      geometry. What makes a stand read as a numbered gate is now PAINT:
+      `createApronMarkingTexture` in `lib/three/airfieldMarkings.ts` draws the whole
+      apron's markings — white edge line, amber taxilane, ochre lead-ins + stop bars
+      (fixing the old lead-in meshes, whose rotation lay the stripe ACROSS the nose),
+      accent-cyan gate numerals (~2.4 units, upright for the step-3 camera with plain
+      fillText — canvas +v maps to world +Z, so no rotation), and dashed staging boxes —
+      as ONE texture on one plane, memoized on fleetSize, disposed on rebuild.
+    - **Stable gates.** `getFlights()` sorts by `createdAt` (id tiebreak) before assigning
+      stand indices, so a new project APPENDS instead of alphabetically reshuffling every
+      gate, livery and board row. `ApiProject`/`Flight` gained `code` and `createdAt`.
+    - **The grid is padded by one slot** (`gateLayout.ts`): stands lay out for `count + 1`,
+      and the spare slot is the "+" CREATE gate (`createGateStand`, `CreateGate.tsx` —
+      breathing accent cross + ring, invisible pick disc, hover mini-card), which is BY
+      CONSTRUCTION exactly where the next aircraft parks.
+    - **Stand changes are animated, never teleported.** `AircraftInstances` keeps an
+      id-keyed pose map (EmployeeCrowd's walk-in pattern — survives the capacity-keyed
+      `<Instances>` remount): a stand that moves (grid reshape at a count threshold)
+      glides as a ~2.8 s tow; a NEW id taxis in nose-first along its own centreline from
+      16 units of open apron over ~5 s. The `position` prop stays the destination — React
+      commits land between draws and `useFrame` runs before every draw, so the eased pose
+      always wins the rendered frame.
+    - **Labels are hover-only by default** (`showSceneAnchors` now defaults false and the
+      pin toggle means "show ALL labels"); per-stand invisible pick discs + a pointer
+      cursor keep aircraft easy to hit without cards. `PortfolioFleet` shares the flag.
+    - **`POST /projects`** (`create-project.dto.ts` manual guard; `ProjectsService.create`
+      in one interactive `$transaction`: project → initial `ProjectStatusHistory` row →
+      `ProjectTechnology` → team (closing other active assignments, the
+      one-project-per-employee rule) → optional `Feature`/`FeatureTechnology` rows).
+      `code` is SERVER-generated (`PRJ-<STEM>-NN`, deduped INCLUDING soft-deleted rows —
+      `@unique` spans them) and `healthScore`/`predictedDeliveryDate` are never read from
+      the body (AI-owned; the 30-minute batch picks the new row up). Response = the
+      `findAll()`-enriched row. New minimal `BusinessCapabilitiesModule`
+      (`GET /business-capabilities`) feeds the form's picker.
+    - **Readiness policy change** (`src/projects/readiness.ts`, documented in the file):
+      an EMPTY TEAM is the third grounding condition — hold reason `'No crew assigned —
+      assignment required'`, never tower-clearable. Without it a freshly created,
+      unstaffed project derived `ready` and would fly. `readiness.spec.ts` guards all
+      three grounding rules; `teamSize` joined `ReadinessInput`.
+    - **`ProjectForm.tsx`** — a modal (Feature Hangar chrome), NOT a permanent dashboard:
+      Basics / Schedule / Stack / Team / Features sections; shared field styling extracted
+      to `components/hud/formStyles.ts`. The UI states the derivation rules instead of
+      collecting the derived things: skills/risks come from the stack, health from the AI
+      service, the code from the server. On success: `createProject` (refreshStore =
+      hydrate + seatCast) → select the new flight → step 4.
+    - **Assign-team flow**: the store's `assignTeamOpen` flag is the mode's ONLY owner
+      (no setState-in-effect — the React Compiler lint forbids it; the checklist seeds
+      via adjust-state-during-render). `FlightDetailsPanel` renders the checklist
+      (current crew pre-checked, poach warnings), confirms via sequential assignment
+      POSTs + one `refreshStore()`; the server-recomputed readiness is what clears the
+      amber `data-assignment-required` banner. `ProjectContextPanel` gained [Assign team];
+      crew chips gained per-person unassign.
+    - **`FlightDetailsPanel` enrichment**: Health (velocityScore %, coloured on the API's
+      0.45 hold threshold), project `code`, feature count, and a [Take off] action
+      (`data-takeoff`, disabled on hold) — gate-origin departure already worked from step 4
+      via `resolveDepartureStart`.
+    - **Mutations**: `createProject`, `assignEmployeesToProject` (sequential on purpose —
+      each backend call runs its own close-other-assignments transaction), and
+      `unassignEmployee` in `lib/api/mutations.ts`, plus `sendJson` (send() discards
+      bodies; create needs the new id back). Proxies: `app/api/projects/route.ts`,
+      `app/api/business-capabilities/route.ts` (lazy-fetched by the form; deliberately
+      NOT in the hydrate payload).
 
-14. **Performance Profiling & Optimization** — draw-call budget audit, LOD, mobile/low-tier
-    fallback, switch `frameloop` to `"demand"`. *(not started — the only open phase)*
+14. **Performance Profiling & Optimization** ✅ (the tier half; see Phase 25) — draw-call
+    budget audit, LOD, low-tier fallback, quality tiers. **CORRECTION: `frameloop="demand"`
+    is NOT reachable globally and that goal is withdrawn.** `setFrameloop()` resets
+    `clock.elapsedTime` to 0, and five components (`ExplodedAircraft`, `CameraDirector`,
+    `PortfolioFleet`, `DestinationBeacon`, plus every `sin(elapsedTime)` phase) subtract a
+    stored start time — a reset sends the departure's elapsed time NEGATIVE and desyncs the
+    chase from the aircraft. Demand mode also needs something to call `invalidate()`, and
+    this scene animates unconditionally. The render-stride gate in `QualityGovernor` is the
+    replacement: it skips the DRAW while leaving every clock running.
+25. **Cinematic Quality: tiers, geometry, bloom, HDRI** ✅ (phases 0-3 of the program)
+    - **Quality tiers** (`lib/three/quality.ts`, `detectQuality.ts`, `store/qualitySlice.ts`,
+      `QualityGovernor.tsx`, `QualityControl.tsx`). Scored hardware detection with hard
+      overrides to `low` for software renderers and mobile; a frame-time watchdog
+      (EMA α 0.05, 24 fps down / 70 fps up, asymmetric dwell, two-downgrade ratchet, frozen
+      during transitions and while hidden); `?tier=` override; localStorage persistence.
+      **Two setters for one field** is the whole trick: `setQualityTier` is the user and
+      clears `qualityAuto`; `adaptQualityTier` is the watchdog and no-ops when it is false.
+    - **HOT vs COLD settings.** Hot (dpr, shadows, counts, passes) may change any frame.
+      Cold (asset URLs, HDRI resolution) are read ONCE into a module snapshot — changing one
+      re-suspends `useGLTF` and blanks the shared boundary. The watchdog only moves hot.
+    - **Geometry: 378,028 → 121,872 triangles, 0.60 → 1.30 fps** (measured, same machine).
+      The floodlights were **67,034 triangles each once their in-file instancing expands —
+      ~268,000 across four**, and `simplify()` could not reduce them at ANY error (the
+      documented closed-shell floor). LOD proxy instead: `<Detailed distances={[0, 70]}>`
+      with a ~120-triangle silhouette beyond 70 units. The crowd was the other unflagged
+      hog — `business-person-lod.glb` at **17,632 → 2,583 triangles**, chosen as a cold
+      setting per tier. `normalize-person-model.mjs` gained `--lod`, welding per-mesh and
+      deliberately NOT calling `join()` (it merges by material and would destroy the
+      per-part roles `personModel.ts` needs for outfit tinting).
+    - **Bloom** on three's own composer — see the Day/night section. Verified by pixel
+      signature: 2.7x more bright pixels and 2.8x more emissive-hue pixels at unchanged
+      peak luminance, which is bloom's signature rather than a brightness change.
+    - **Real HDRI IBL** (`public/hdri/`, CC0 Poly Haven "puresky" probes, 1k). Composed
+      WITH the authored Lightformers, not instead of them: drei routes to
+      `EnvironmentPortal` when children are present, so the probe is the virtual
+      background and the emitters bake on top. `background` stays false — the HDRI is
+      light only, and the authored `palette.background` and fog band remain the sky. The
+      five rect emitters drop to 0.6x to avoid double-counting; new **ring and circle**
+      emitters give the crisp elongated glints that make a fuselage read as metal.
+    - **Material response**: `useThemedStructureTint` now takes `envMapIntensity`/
+      `roughness`/`metalness` per structure role, and its originals `WeakMap` caches all
+      four — it existed because `useGLTF` shares one `Object3D` per URL, and writing new
+      properties without caching them drifts on every remount.
+    - **Shadows**: `shadow-bias` −0.0006 → −0.00015 with `normalBias` and `radius` now
+      DERIVED per-frame in `ShadowFocus` from the live frustum's texel density (the only
+      place that knows it). **The fleet finally casts** — the hero subject of the scene was
+      grounded only by the baked contact pool.
+26. **Environment: terrain, vegetation, boundary** ✅ (phase 2 of the visual-quality
+    program; phases 3-11 outstanding) — the establishing shot used to be a flat green slab
+    floating in a pale void with its own rim visible against the sky. Four causes, all fixed.
+    - **The edge and the seam.** The site is 456 x 288 units, so its rim sat ~228 from centre
+      while day fog starts at 260 — fog could never hide it. Ground now reaches 1250 units,
+      past `fogFar` in both themes. A first attempt kept the site plane and added a horizon
+      plane behind it, which merely moved the problem: two materials meeting on a hard line
+      is as legible as a slab edge. It is ONE mesh now.
+    - **`lib/three/terrainTexture.ts`** generates the ground's albedo, normal and roughness
+      from seeded value noise — dry patches, exposed soil, tonal drift, stones and debris —
+      painted FROM the palette's own hexes, so both themes get a correct ground and the
+      authored day/night colour language survives. Procedural rather than a downloaded PBR
+      set precisely because a photographed albedo brings its own colour and baked lighting to
+      fight with. New palette tokens: `groundDry`/`groundSoil`/`groundStone` per theme.
+    - **`lib/three/terrainSurface.ts`** owns world Y (see Gotchas), including gentle relief
+      outside the operational envelope and exactly zero inside it.
+    - **`components/scene/Vegetation.tsx`** — instanced trees (two species, two silhouettes),
+      scrub and grass tufts, all deterministically placed by a seeded PRNG, cluster-weighted
+      toward the airfield boundary, five draw calls for the whole environment. Trees are
+      procedural rather than the maple asset removed in Phase 21: no pipeline risk, no
+      licence question, and at 1 unit ~ 9 m a tree is small anyway.
+    - **`components/scene/PerimeterFence.tsx`** — four long alpha-tested runs plus instanced
+      posts. A fence states the SCALE of everything else, which is what the environment most
+      lacked, and draws the airside/landside line the scene never expressed.
+    - **The survey grid is deleted.** It was a design element from when this was a dark
+      abstract plane; blueprint squares scored across grass was the most "developer
+      prototype" mark left in frame. `gridOpacity` remains in the palette, now unused.
+    - New quality-tier knobs: `treeCount`, `shrubCount`, `grassTufts`, `fencePosts`. They
+      THIN on a weak machine rather than vanishing — a bare horizon reads as a bug.
+
+27. **Project Intelligence pivot** ✅ — the airport stopped answering "which technologies
+    are outdated?" and started answering "which projects are progressing, why at that
+    speed, who is on them, and what do they use?".
+    - **`Project.projectType`** (`ProjectType?`, nullable so nothing is silently
+      classified) plus a toolbar filter that changes what is DRAWN, never what exists —
+      filtering happens after stand allocation in `AircraftInstances`, so an aircraft
+      keeps its own gate rather than every gate renumbering when the filter moves. One
+      hand-written migration, backfilled with the owner's own classification; no reset,
+      no data loss.
+    - **`src/projects/velocity.ts` — the core of the phase.** `velocityScore` was a lie of
+      naming: `adapters.ts` read `velocityScore: api.healthScore` while `ai-batch.service`
+      wrote `healthScore: prediction.velocityScore`. One number, two names, so team size,
+      skills and experience had **zero** effect on how fast any aircraft moved. Velocity is
+      now derived at read time from schedule adherence, skill coverage (reusing
+      `deriveSkillGap`, never a second implementation), team size against stack size,
+      RELEVANT experience, and status. Unavailable components are dropped from the
+      weighting rather than scored zero, which is what lets "Why is this project slow?"
+      return *"Insufficient project data to determine the cause"* instead of inventing one.
+      `computeDepartureSpeed`/`computeDepartureProgress` consume it, so completion drives
+      the aircraft's POSITION and velocity drives its SPEED — different quantities, different
+      sources. Measured end to end: adding a 7-year employee with no stack overlap left
+      velocity at 0.711 exactly, while adding a 9-year employee holding AWS:5 + PostgreSQL:3
+      moved it 0.711 → 0.821 and Steady → High. That is the "senior ≠ automatically fast"
+      rule working.
+    - **Readiness lost its three technology-lifecycle rules.** EOL no longer grounds,
+      approaching/deprecated no longer send to review. It is now purely delivery failure,
+      health floor, empty team and skill gap. `readiness.spec.ts` carries a REGRESSION test
+      for exactly this, because it is the change most likely to be reintroduced by accident.
+    - **`RefuelPanel` → `ProjectOptimizationPanel`**, `SceneStep.RefuelUpgrade` →
+      `SceneStep.Optimization` (the exhaustive `Record`s made the compiler enumerate every
+      site). The old station swapped deprecated technologies; the new one shows overview,
+      team, technologies, capability and the velocity concerns, with add/remove team member
+      as the lever.
+    - **Technology is adoption, both directions.** `Project → Technologies` already existed;
+      `technologies.service.ts` now returns `usedByProjects`, rendered in the breakdown
+      detail. No new table — the `ProjectTechnology` join already held it.
+    - **Deleted**: `lib/hud/intelligence.ts` (tech-risk labels/colours), the dashboard's
+      Lifecycle alerts / Duplicate technologies / Tech modernization cards, the legend's
+      "Stack condition" rows, the exploded parts' deprecated emissive pulse. `getTechMaterial`
+      now paints by CATEGORY from the IDENTITY family, so no part can read as "at risk".
+      **Every lifecycle column survives in the database** — analytics and the CSV export
+      still read them; they simply no longer decide anything the user sees.
+    - **`lib/three/damp.ts`** — frame-rate-correct exponential smoothing, replacing the
+      per-FRAME easing constants in `CreateGate` and `ExplodedAircraft`'s bank.
+
 15. **Colour & Legibility** ✅ — the `IDENTITY` colour family alongside `PALETTE` (per-project
     liveries, crew clothing, bay signage, roof trim), the green belt, stadium floodlights, and
     a day rig rebalanced by cutting fill rather than raising exposure. See Day/night colour
@@ -478,10 +665,26 @@ uses, which makes the runway legible from the establishing shot without any labe
 
 The token formerly called `teal` is now `accent`: it is a role, and its value moved to cyan.
 
-**Not applicable:** bloom and ambient occlusion were requested and cannot ship.
-`@react-three/postprocessing` crashes the canvas with this repo's three.js version (see
-Gotchas). Glow is approximated with emissive materials at `toneMapped={false}` plus the
-additive light pools in `AirfieldLighting`.
+**Bloom SHIPS — on three's own composer.** This paragraph used to read "bloom and ambient
+occlusion were requested and cannot ship". That was true only of the
+`@react-three/postprocessing` wrapper, which does crash this three.js version (the Gotcha
+below still stands and that package must not come back). **three ships its own
+`EffectComposer`, `UnrealBloomPass`, `GTAOPass`, `BokehPass`, `SMAAPass` and `SSRPass` in
+`three/examples/jsm/postprocessing/`, already installed, on a completely different code
+path.** `components/experience/PostProcessing.tsx` builds that stack; it is verified
+working here, on the software renderer, at `?tier=medium`.
+Two structural rules make it safe:
+* **`QualityGovernor` owns the ONLY `useFrame(cb, 1)` in the app.** R3F disables its own
+  render for any priority above 0, so two priority-1 subscribers would each draw the frame.
+  `PostProcessing` publishes its composer through `lib/three/composer.ts` and the governor
+  calls it. Never give a second component render priority.
+* **A composer failure degrades, it does not blank.** It is constructed in an effect inside
+  `try/catch` (never `useMemo` — a throw during render is rethrown by `CanvasImpl` and
+  unmounts the whole tree), smoke-tested with one render plus a `gl.getError()` check
+  against the documented `37442`, and it listens for `webglcontextlost`. On any failure the
+  composer is dropped and the scene renders plain.
+Emissive materials at `toneMapped={false}` and the additive light pools remain — they are
+what bloom now has something to bloom.
 
 ## Commands
 
@@ -610,6 +813,29 @@ additive light pools in `AirfieldLighting`.
   them as-is.
 - This machine has no `chromium-cli` and `company-airport` has no `playwright` devDependency, so browser-verifying a frontend change means `npx playwright install chromium` (downloads to `~/.cache/ms-playwright`, one-time) then running a driver script. Node's ESM resolver won't find the npx-cached `playwright` package via `NODE_PATH` — either add `playwright` as a real devDependency, or copy the driver `.mjs` into the npx cache dir (`~/.npm/_npx/<hash>/`, found via `find ~/.npm/_npx -maxdepth 4 -name playwright`) and run `node` from there so plain ESM resolution finds it.
 - drei's `<Text>` (troika-three-text, which parses/rasterizes a font on a worker + canvas and uploads an SDF texture) reliably crashes the WebGL context (`THREE.WebGLRenderer: Context Lost`, `gl.getError()` → 37442/INVALID_OPERATION) in this machine's headless/software-rendered browser (SwiftShader-class GL, confirmed via Playwright + `--no-sandbox`) — reproduced with as few as 1-2 `<Text>` instances mounted, unrelated to shadow maps or overall scene complexity (isolated by bisection). Real GPU-backed browsers render troika-three-text fine; this is specific to the sandboxed verification environment. Don't use drei's `<Text>` (or anything else that renders glyphs via an SDF/canvas texture pipeline) for in-scene 3D signage here — use flat colored geometry (bars/blocks/rings) instead and let the 2D DOM HUD carry literal text. If you need to re-verify this in the browser, watch for the same context-loss signature before concluding a change is broken — the crash is the text pipeline, not necessarily your code.
+- **drei's `<Environment files>` HDRI path renders this scene PURE WHITE on the software
+  renderer** — measured mean RGB 242 across the frame, with or without the post-processing
+  composer, and with **no console error at all**. Both probes load, `frames={1}` bakes, no
+  exception is thrown, and the canvas is simply white. It is the same class of
+  environment-specific failure as drei's `<Text>`/troika losing the context here, and it is
+  NOT evidence that the HDRI is wrong on real hardware. The machinery is kept and wired
+  (`public/hdri/`, `SceneCanvas`'s `<Environment files>`, `HDRI_WRAP`, the credits) but
+  `COLD_PRESETS` sets `hdriResolution: null` at every tier, because a white canvas is the
+  worst possible failure mode and it cannot be verified fixed on anything available here.
+  Flip one tier's value to `'1k'` to try it on a real GPU. **Related trap:** the first probe
+  chosen was `kloppenheim_02_puresky` on the strength of its name — it is a bright DAYTIME
+  sky, and using it as the night probe washed the airfield out on its own. Check a probe's
+  actual `evs_cap` from the Poly Haven API, not its slug; the night probe is now
+  `satara_night_no_lamps` (EV 8), a no-artificial-lamps capture, because every light in
+  this scene is meant to come from the airfield's own fixtures.
+- **`compress-glb-assets.mjs` is NOT idempotent — never run it over the whole directory.**
+  Re-compressing an already-compressed asset runs a second `quantize` pass, and while the
+  TRS-composed measurement (`measure-model.mjs`) is unchanged, the RUNTIME `Box3` shifts:
+  it silently re-fitted the terminal to 44.00 x 33.80 x 73.63 against its expected
+  44.00 x 20.21 x 26.30 and tripped the dev assertion in `Terminal.tsx`. Repair meant
+  regenerating from `scripts/source-models/airport-buildings-src.glb` with
+  `--keep-mesh '07\.Modulo1' --force-opaque --texture-size 256`. The script now warns
+  loudly without `--only <name>`; use `--only` and treat compression as write-once.
 - **A plain 2D-canvas texture IS a sanctioned way to put text in this scene — troika is
   not.** The ban above is on the SDF/worker pipeline specifically, not on glyphs as such:
   `ctx.fillText` into a `<canvas>` uploaded as a `CanvasTexture` is an ordinary texture
@@ -638,6 +864,97 @@ additive light pools in `AirfieldLighting`.
 - `@gltf-transform/cli`'s output *format* (single binary `.glb` vs. JSON `.gltf` + sidecar `.bin`) is inferred entirely from the output path's file extension, not from any `meshopt`/`draco` subcommand flag — `gltf-transform meshopt in.glb out.compressed` (no `.glb` suffix) silently writes `out.compressed` as a JSON glTF plus a same-named `.bin` file instead of one binary glb. Always give the output path an explicit `.glb` extension (`scripts/compress-glb-assets.mjs` uses `file.replace(/\.glb$/, '.compressed.glb')` for exactly this reason) and delete any stray `.bin` sidecar if you hit this.
 - drei's `<Html>` scales its DOM child by camera distance when given `distanceFactor`, which visibly **softens/blurs text** on far anchors. For label/callout chrome that must stay legible, omit `distanceFactor` entirely so the card renders at a constant screen size, and use `zIndexRange` to sort focused anchors above the rest (`AircraftInstances.tsx` does both). Also note that 3D objects are often small, awkward hover targets — make the anchored DOM card itself the hover/click target rather than relying on a pointer hit against the mesh.
 - React's `react-hooks/set-state-in-effect` rule (React Compiler prep, on by default via `eslint-config-next`) rejects the common `useEffect(() => setState(new Date()), [])` clock/mount pattern as a cascading render. Use `useSyncExternalStore` instead for any external mutating source (wall-clock time, media queries, browser APIs) — see `components/hud/TopBar.tsx`. Two traps: `getSnapshot` **must** return a value that is stable within a render (floor `Date.now()` to whole seconds; returning raw `Date.now()` loops forever), and supply a `getServerSnapshot` returning `null`/a placeholder so SSR doesn't emit server-time markup that mismatches the client's first paint.
+- **A browser-only visibility gate cannot be written with `typeof window`, in EITHER polarity.**
+  `app/(experience)/page.tsx` is a Server Component that renders `ExperienceRoot`, so every
+  HUD component's first render happens on the server — only `SceneCanvas` is `ssr:false`.
+  `PerfOverlay` gated itself with
+  `if (typeof window !== 'undefined' && !params.has('perf')) return null;`, which on the
+  server short-circuits to **false**, SKIPS the return, and emits the div while the client
+  renders `null` — a hydration failure. Inverting it to `typeof window === 'undefined'`
+  produces the exact mirror bug: the server always renders `null` while a client with
+  `?perf=1` renders the div, i.e. it breaks precisely the mode the overlay exists for. The
+  only correct mechanism is `useSyncExternalStore`'s **`getServerSnapshot`**, which React
+  uses for the server render AND the client hydration render, then re-renders with the real
+  value after hydration commits — so a value the server cannot know is legal by
+  construction. `dynamic(..., { ssr: false })` is the other valid answer, at the cost of a
+  chunk. Two diagnostic notes: React blames **the parent whose child list differs**, so the
+  reported line was `ExperienceRoot.tsx`'s outer `<div>` and not the culprit twenty lines
+  below it; and a `getSnapshot` used this way must return a **primitive** (a fresh object
+  every call loops forever), which a boolean satisfies for free.
+- **`velocityScore` was `healthScore` under a second name, and that class of bug is nearly
+  invisible.** `lib/api/adapters.ts` read `velocityScore: api.healthScore` while
+  `ai-batch.service.ts` wrote `healthScore: prediction.velocityScore` — a round trip through
+  two files that made one column look like two concepts. Everything typechecked, every panel
+  rendered a plausible number, and the product's central promise (assign the right person,
+  the project speeds up) was quietly false for the whole life of the feature. When a field is
+  renamed as it crosses a layer boundary, check whether the rename is describing a real
+  second quantity or inventing one.
+- **`prisma migrate diff` writes the @map'd DATABASE values into the SQL, but the generated
+  client returns the MEMBER name.** A new `ProjectType` enum with
+  `ClientProject @map("Client Project")` produces `CREATE TYPE ... AS ENUM ('Client Project',
+  ...)` and backfill SQL must use that spelling — while `GET /projects` hands the frontend
+  `"ClientProject"`. Both halves are right and they look wrong next to each other; the
+  adapter relabels, exactly as it already does for `DataAi` and `aiMl`.
+- **A filter must never run before index-based allocation.** Gates, liveries and board rows
+  are assigned by fleet INDEX, so filtering `flightOrder` upstream of `adaptProject` would
+  renumber every gate the moment someone clicked "Client projects" — and a gate that moves is
+  not a gate. `visibleFlightIds()` is applied in the component body at render time instead,
+  and the `<Instances>` `limit`/`key` stay pinned to the FULL portfolio length, because a
+  filter that shrank then grew the limit would overrun drei's buffers and silently freeze the
+  fleet.
+- **Per-frame easing constants are frame-rate bugs.** `value += (target - value) * 0.08` is
+  a rate per FRAME, so the same code snaps at 120 Hz and crawls at the ~1 fps this scene
+  renders at headless. `lib/three/damp.ts` (`target + (current - target) * exp(-lambda * dt)`)
+  is the fix and is now the only sanctioned way to ease a scalar toward a target; two sites
+  had the bug independently, which is why it lives in one module.
+
+- **A tiled ground texture is exactly as obvious as its CONTRAST and its FEATURE SIZE.** The
+  first procedural terrain used coarse noise lattices (sizes 3-5), which put metre-scale
+  blobs into a 16-unit tile repeated ~150 times — the ground came back reading as wallpaper,
+  the same shape marching across the whole site. Two rules fix it and both are needed. (1)
+  The tiled map carries **high frequency only** (lattices 12-128, so one feature is about a
+  world unit); all large variation moves to a **macro layer sampled in WORLD space** over the
+  single ground mesh, which therefore never repeats — here that is a per-vertex `color`
+  attribute, which multiplies the map for three floats a vertex, no second texture and no
+  shader patch. (2) A repeated **normal** map is far worse than a repeated albedo, because
+  lighting amplifies it: drop the coarse octaves from it entirely and keep the strength low.
+- **An alpha-tested cutout is MINIFIED, and minification averages alpha — thin features
+  silently vanish.** Grass tufts drawn as tapered strokes fading to 0.15 alpha at the tip,
+  under `alphaTest={0.42}`, were placed correctly (thousands of them, deterministically, in
+  the right envelope) and never rendered a single visible pixel at any distance or any tier.
+  Nothing throws, nothing warns, and the instanced block reports its full count — it just
+  draws nothing. Wide strokes with a high alpha floor (>= 0.7 at the tip) and a low
+  `alphaTest` (~0.18) survive minification; get the sense of taper from the blade SHAPE, not
+  by fading alpha toward zero. Suspect this first whenever instanced foliage is "placed but
+  invisible", before doubting the placement maths.
+- **Vegetation follows the GROUND palette, never the IDENTITY family.** Foliage was first
+  derived from `IDENTITY.sage` on the reasoning that identity is the material channel and is
+  hue-disjoint from every status colour. Both true, and still wrong: `identityFor()` shifts
+  lightness UP at night (+0.08) because it exists for painted trim that must stay legible in
+  the dark. Against a `#0A0F14` night airfield the entire treeline glowed pale mint, breaking
+  the palette's own rule that infrastructure is dark and the buildings and aircraft are the
+  bright things. `palette.groundBelt` is the authored planted-ground green for each theme, so
+  deriving foliage from it is theme-correct by construction.
+- **`lib/three/terrainSurface.ts` owns world Y the way `airportLayout.ts` owns X and Z.** The
+  ground mesh, trees, shrubs, grass and the perimeter fence all have to agree about the
+  height of a point; the moment two of them compute it separately, one floats or sinks.
+  Anything that stands on the ground calls `terrainHeightAt()`. It also owns the policy that
+  relief is identically zero inside `CONTENT_BOUNDS + LEVEL_MARGIN` — every paved surface in
+  this scene is a flat plane at y = 0, so any rise under the runway or an apron pushes
+  geometry straight through it.
+- **`isPlantable` and `isGrassable` are deliberately different tests.** `isPlantable`
+  excludes every zone footprint, which is right for trees — nothing grows in the middle of an
+  operational zone. Several of those zones are open ground with a small pad in them, though:
+  the check-in forecourt is lawn with a queue on it, and the departure board and control
+  tower each stand on a slab in a field. Using the strict test for grass left the terminal
+  frontage — the exact ground step 2's camera looks at — completely bare, which reads as the
+  grass system not working at all.
+- **A screenshot taken a few seconds after a transition settles can be BLACK on this machine
+  and mean nothing.** At ~0.6 fps a six-second dwell is about four frames, and the night
+  establishing shot came back fully black once between two runs that both rendered correctly.
+  Before treating a blank frame as a regression, re-shoot with a 30 s dwell — and note that
+  this is the same class of artefact as the byte-identical-screenshots trap already
+  documented above.
 - drei's `useGLTF` throws a Promise on first load (standard React Suspense pattern) but R3F's `<Canvas>` does **not** supply an implicit Suspense boundary — any component that calls `useGLTF` needs an ancestor `<Suspense fallback={null}>` inside the `<Canvas>` tree, or the app crashes with "A component suspended while responding to synchronous input... no fallback UI was specified." `SceneCanvas.tsx` wraps its `useGLTF` consumers (`Terminal`, `ControlTower`, `AircraftInstances`, `ExplodedAircraft`) in one shared boundary for this reason.
 - Sketchfab: **check `/v3/models/{uid}` before planning around a model, every time** — several
   requested ones have failed. `isDownloadable: false` means there is no path to the geometry at
@@ -885,6 +1202,12 @@ additive light pools in `AirfieldLighting`.
   the longest timeline in the app. It reads exactly like the GSAP `lagSmoothing` stall and is
   a different bug: read the object with `useAppStore.getState()` inside the effect and keep
   the dep array to `[sceneStep, selectedFlightId, fleetSize]`.
+  THE SAME TRAP took a THIRD victim: `ExplodedAircraft`'s tow effect depended on the flight
+  object, and every `refreshStore()` after a write (creating a project fires several in a
+  row) re-ran it — and since `previousStep` still said "came from the fleet", each re-run
+  re-seeded the pose at the GATE and restarted the 2 s tow, so the hero stand sat empty
+  while the aircraft waited at its gate. Any GSAP-owning effect near flight data gets the
+  id-dependency treatment by default now.
 - **A generated .glb's nominal dimensions are not its shipped ones.** `terminal.glb` is
   documented (and generated) as 34 x 5 x 16, but the built file measures **35.2 x 7.28 x 21.8
   with its roof at local y = 3.2**, not 2.5 — the generator's roofline, signage band and
@@ -908,6 +1231,46 @@ additive light pools in `AirfieldLighting`.
   six hues and a handful of entities a hash has no way to avoid a clash, and an index cannot
   produce one until the seventh. Hash is right for large spaces (destinations, phase offsets),
   wrong for small palettes.
+- **An index-assigned layout is only stable if the ORDER it indexes is.** Stands (and
+  therefore gate ids, liveries and board rows) are assigned by fleet index, and the API
+  returns projects `orderBy: { name: 'asc' }` — so creating a project whose name sorted
+  mid-alphabet used to renumber every gate after it. `getFlights()` now sorts by
+  `createdAt` (id tiebreak) before assigning indices: new projects append, existing
+  aircraft keep their gates. Anything else that derives per-project visuals from
+  `flightOrder.indexOf(id)` inherits this stability — do not reintroduce a name sort.
+- **The apron grid is padded by ONE slot** (`gateLayout.ts` lays out `count + 1` stands and
+  `createGateStand(fleetSize)` returns the spare): the "+" create gate is always exactly
+  where the next aircraft will park, so a create fills the promise it made. The grid can
+  still RESHAPE at count thresholds (`gridShape` row steps) — `AircraftInstances` eases
+  every aircraft to its new stand (id-keyed pose map, tow glide) rather than letting the
+  hydrate teleport them. The pose map is keyed by flight id, NOT index, for the same
+  reason EmployeeCrowd's walk-in map is: the index changes exactly when the fleet does.
+- **Tailwind v4's automatic source detection walks the world in this repo, and it broke
+  `npm run build`.** `company-airport` has no `.git` directory (the orphaned-gitlink
+  situation above), so the oxide scanner does not honour `.gitignore` and crawled the
+  ~350MB `.next` tree on every compile — ~78 s for one CSS pass, long enough that
+  Turbopack SIGKILLed the postcss loader as unresponsive and the production build failed
+  with `Node.js subprocess crashed while evaluating loaders [postcss]` (it read as an OOM
+  kill and mostly was not one). `app/globals.css` now pins sources explicitly
+  (`@import "tailwindcss" source(none)` + `@source` for `app`/`components`/`lib` — 122 ms).
+  Any new directory that carries class names must be added to that `@source` list, or its
+  classes silently produce no CSS.
+- **A `<select>`'s options need an explicit dark background** (`bg-[#11161b]`) or native
+  dropdowns render white-on-white; and there is deliberately no input/select/date-picker
+  primitive — `components/hud/formStyles.ts` holds the only field styling, shared by
+  EmployeeForm and ProjectForm. A create DTO's server guard is the backstop, not the UX:
+  mirror the rules client-side and disable submit.
+- **`code` and `Feature.slug` are `@unique` across ALL rows including soft-deleted ones**
+  (the `Employee.email` trap, third and fourth instances). Server-side generation dedupes
+  against the full table, never `deletedAt: null` — filtering deleted rows out of the
+  collision query 500s on a P2002 the user cannot see or clear.
+- **An unstaffed project derives readiness `ready` unless the empty team is an explicit
+  rule.** `deriveSkillGap` short-circuits to `none` when there are no required skills, so
+  a techless, teamless project sailed through every gate. The empty-team HOLD in
+  `src/projects/readiness.ts` is a deliberate, documented policy amendment (the file used
+  to state only delivery failure and EOL tech can ground) — and it is what makes "assign
+  employees → project becomes flyable" a mechanism instead of copy. Never make it
+  tower-clearable.
 - **A washed-out daylight rig is usually too much FILL, not too little key.** Day mode carried
   ambient 0.5 + hemisphere 0.9 + environment 2.4 on top of a strong directional key; that much
   omnidirectional light means every surface receives nearly the same energy from every

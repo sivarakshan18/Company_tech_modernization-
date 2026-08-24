@@ -15,6 +15,11 @@ export declare const Priority: {
     readonly Critical: "Critical";
 };
 export type Priority = (typeof Priority)[keyof typeof Priority];
+export declare const ProjectType: {
+    readonly ClientProject: "ClientProject";
+    readonly CompanyProduct: "CompanyProduct";
+};
+export type ProjectType = (typeof ProjectType)[keyof typeof ProjectType];
 export declare const ProjectStatus: {
     readonly Planning: "Planning";
     readonly OnTrack: "OnTrack";

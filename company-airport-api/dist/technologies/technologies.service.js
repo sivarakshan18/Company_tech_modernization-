@@ -27,7 +27,21 @@ let TechnologiesService = class TechnologiesService {
                     take: 1,
                     orderBy: { createdAt: 'desc' },
                 },
-                projects: { where: { project: { deletedAt: null } } },
+                projects: {
+                    where: { project: { deletedAt: null } },
+                    include: {
+                        project: {
+                            select: {
+                                id: true,
+                                code: true,
+                                name: true,
+                                status: true,
+                                projectType: true,
+                                completionPct: true,
+                            },
+                        },
+                    },
+                },
             },
             orderBy: [{ name: 'asc' }, { version: 'asc' }],
         });
@@ -39,6 +53,7 @@ let TechnologiesService = class TechnologiesService {
         return technologies.map((technology) => ({
             ...technology,
             risk: (0, tech_risk_1.deriveTechRisk)(technology, now),
+            usedByProjects: technology.projects.map((link) => link.project),
             projectCount: technology.projects.length,
             duplicate: {
                 isDuplicate: (versionsByName.get(technology.name) ?? 1) > 1,

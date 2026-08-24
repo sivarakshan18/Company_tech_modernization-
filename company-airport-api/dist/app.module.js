@@ -17,6 +17,7 @@ const projects_module_1 = require("./projects/projects.module");
 const technologies_module_1 = require("./technologies/technologies.module");
 const analytics_module_1 = require("./analytics/analytics.module");
 const ai_integration_module_1 = require("./ai-integration/ai-integration.module");
+const business_capabilities_module_1 = require("./business-capabilities/business-capabilities.module");
 const features_module_1 = require("./features/features.module");
 const export_module_1 = require("./export/export.module");
 let AppModule = class AppModule {
@@ -31,6 +32,7 @@ exports.AppModule = AppModule = __decorate([
             projects_module_1.ProjectsModule,
             technologies_module_1.TechnologiesModule,
             analytics_module_1.AnalyticsModule,
+            business_capabilities_module_1.BusinessCapabilitiesModule,
             features_module_1.FeaturesModule,
             export_module_1.ExportModule,
             ai_integration_module_1.AiIntegrationModule,

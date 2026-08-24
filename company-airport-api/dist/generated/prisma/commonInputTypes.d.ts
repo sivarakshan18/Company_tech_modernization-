@@ -176,6 +176,12 @@ export type EnumPriorityFilter<$PrismaModel = never> = {
     notIn?: $Enums.Priority[] | Prisma.ListEnumPriorityFieldRefInput<$PrismaModel>;
     not?: Prisma.NestedEnumPriorityFilter<$PrismaModel> | $Enums.Priority;
 };
+export type EnumProjectTypeNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.ProjectType | Prisma.EnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    in?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    notIn?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    not?: Prisma.NestedEnumProjectTypeNullableFilter<$PrismaModel> | $Enums.ProjectType | null;
+};
 export type FloatFilter<$PrismaModel = never> = {
     equals?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
     in?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel>;
@@ -203,6 +209,15 @@ export type EnumPriorityWithAggregatesFilter<$PrismaModel = never> = {
     _count?: Prisma.NestedIntFilter<$PrismaModel>;
     _min?: Prisma.NestedEnumPriorityFilter<$PrismaModel>;
     _max?: Prisma.NestedEnumPriorityFilter<$PrismaModel>;
+};
+export type EnumProjectTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ProjectType | Prisma.EnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    in?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    notIn?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    not?: Prisma.NestedEnumProjectTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.ProjectType | null;
+    _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+    _min?: Prisma.NestedEnumProjectTypeNullableFilter<$PrismaModel>;
+    _max?: Prisma.NestedEnumProjectTypeNullableFilter<$PrismaModel>;
 };
 export type FloatWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
@@ -543,6 +558,12 @@ export type NestedEnumPriorityFilter<$PrismaModel = never> = {
     notIn?: $Enums.Priority[] | Prisma.ListEnumPriorityFieldRefInput<$PrismaModel>;
     not?: Prisma.NestedEnumPriorityFilter<$PrismaModel> | $Enums.Priority;
 };
+export type NestedEnumProjectTypeNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.ProjectType | Prisma.EnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    in?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    notIn?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    not?: Prisma.NestedEnumProjectTypeNullableFilter<$PrismaModel> | $Enums.ProjectType | null;
+};
 export type NestedEnumProjectStatusWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.ProjectStatus | Prisma.EnumProjectStatusFieldRefInput<$PrismaModel>;
     in?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>;
@@ -560,6 +581,15 @@ export type NestedEnumPriorityWithAggregatesFilter<$PrismaModel = never> = {
     _count?: Prisma.NestedIntFilter<$PrismaModel>;
     _min?: Prisma.NestedEnumPriorityFilter<$PrismaModel>;
     _max?: Prisma.NestedEnumPriorityFilter<$PrismaModel>;
+};
+export type NestedEnumProjectTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ProjectType | Prisma.EnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    in?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    notIn?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel> | null;
+    not?: Prisma.NestedEnumProjectTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.ProjectType | null;
+    _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+    _min?: Prisma.NestedEnumProjectTypeNullableFilter<$PrismaModel>;
+    _max?: Prisma.NestedEnumProjectTypeNullableFilter<$PrismaModel>;
 };
 export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | Prisma.FloatFieldRefInput<$PrismaModel>;

@@ -6,11 +6,21 @@
  * at the hold-short, Hold never pushes back), the analytics roll-up, and the Power BI
  * export. Two implementations of one decision would drift.
  *
- * The rules extend the original frontend version with the two signals that did not exist
- * before: end-of-life technologies and team skill gaps.
+ * SCOPE CHANGE. This used to ground and review projects on TECHNOLOGY LIFECYCLE — an
+ * end-of-life dependency held a project outright, an approaching or deprecated one sent it
+ * to the tower. Those three rules are gone. The product no longer presents technology as
+ * something to be modernised; it presents which project uses what. Readiness is now purely
+ * a question about DELIVERY and TEAM CAPABILITY, which is what the airport is for.
+ *
+ * The underlying columns (`eolDate`, `lifecycleState`, `modernizationReadiness`) are NOT
+ * deleted — analytics and the CSV export still read them. They simply no longer decide
+ * whether an aircraft may fly.
+ *
+ * Grounding policy: THREE conditions hold a project outright — delivery failure
+ * (Delayed status or health below threshold), an empty team, and nothing else.
+ * Everything else at most sends it to the tower for review.
  */
 
-import { deriveTechRisk, type TechRiskLevel } from '../technologies/tech-risk';
 import type { SkillGapLevel } from './skill-gap';
 
 export type ReadinessLevel = 'ready' | 'review' | 'hold';
@@ -31,12 +41,8 @@ interface ReadinessInput {
   completionPct: number;
   /** AI-derived; nullable until the first batch run. */
   healthScore: number | null;
-  technologies: {
-    name: string;
-    version: string;
-    lifecycleState: string;
-    eolDate: Date | null;
-  }[];
+  /** Active (unassignedAt null) team members. Zero grounds the project — see below. */
+  teamSize: number;
   skillGap: { level: SkillGapLevel; missing: { skill: string }[] };
 }
 
@@ -48,29 +54,22 @@ function healthOf(input: ReadinessInput): number {
   return Number.isFinite(input.healthScore) ? (input.healthScore as number) : 1;
 }
 
-export function deriveReadiness(
-  input: ReadinessInput,
-  now: Date = new Date(),
-): Readiness {
+export function deriveReadiness(input: ReadinessInput): Readiness {
   const health = healthOf(input);
   const holdReasons: string[] = [];
 
-  const risks = input.technologies.map((technology) => ({
-    technology,
-    risk: deriveTechRisk(technology, now),
-  }));
-  const byLevel = (level: TechRiskLevel) =>
-    risks.filter((entry) => entry.risk.level === level);
-
   // ── Hold: nobody may wave these through ──────────────────────────────
+  // An unstaffed project is grounded outright: an aircraft with no crew cannot fly,
+  // and this is what makes "assign employees -> project becomes flyable" a real
+  // mechanism rather than UI copy. This is the third grounding condition, added
+  // alongside delivery failure and end-of-life technology when project creation
+  // moved into the product (new projects start with no team by design).
+  if (input.teamSize === 0) {
+    holdReasons.push('No crew assigned — assignment required');
+  }
   if (input.status === 'Delayed') holdReasons.push('Delivery is delayed');
   if (health < HOLD_HEALTH_THRESHOLD) {
     holdReasons.push(`Delivery health ${Math.round(health * 100)}%`);
-  }
-  for (const { technology, risk } of byLevel('eol')) {
-    holdReasons.push(
-      `${technology.name} ${technology.version} — ${risk.label}`,
-    );
   }
   if (holdReasons.length > 0) {
     return { level: 'hold', reasons: holdReasons, clearable: false };
@@ -79,19 +78,9 @@ export function deriveReadiness(
   // ── Review: the tower may clear it after looking ─────────────────────
   const reviewReasons: string[] = [];
   if (input.status === 'AtRisk') reviewReasons.push('Delivery is at risk');
-  for (const { technology, risk } of byLevel('approaching')) {
-    reviewReasons.push(
-      `${technology.name} ${technology.version} — ${risk.label}`,
-    );
-  }
-  for (const { technology } of byLevel('deprecated')) {
-    reviewReasons.push(
-      `${technology.name} ${technology.version} is deprecated`,
-    );
-  }
   // A skill gap is a staffing problem, not a grounding one: it sends a project to the
   // tower for a decision but never holds it outright, however wide the gap. Only
-  // delivery failure and end-of-life technology can ground a project.
+  // delivery failure and an unstaffed project can ground a project.
   if (input.skillGap.level !== 'none') {
     const names = input.skillGap.missing.map((entry) => entry.skill);
     const prefix =
@@ -106,7 +95,7 @@ export function deriveReadiness(
 
   return {
     level: 'ready',
-    reasons: [`${Math.round(input.completionPct)}% complete, stack supported`],
+    reasons: [`${Math.round(input.completionPct)}% complete, team covers the stack`],
     clearable: false,
   };
 }

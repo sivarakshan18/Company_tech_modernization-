@@ -4,16 +4,33 @@ export declare class TechnologiesService {
     constructor(prisma: PrismaService);
     findAll(): Promise<{
         risk: import("./tech-risk").TechRisk;
+        usedByProjects: {
+            id: string;
+            name: string;
+            code: string;
+            status: import("../generated/prisma/enums").ProjectStatus;
+            projectType: import("../generated/prisma/enums").ProjectType | null;
+            completionPct: number;
+        }[];
         projectCount: number;
         duplicate: {
             isDuplicate: boolean;
             versionsInUse: number;
         };
-        projects: {
-            projectId: string;
+        projects: ({
+            project: {
+                id: string;
+                name: string;
+                code: string;
+                status: import("../generated/prisma/enums").ProjectStatus;
+                projectType: import("../generated/prisma/enums").ProjectType | null;
+                completionPct: number;
+            };
+        } & {
             createdAt: Date;
+            projectId: string;
             technologyId: string;
-        }[];
+        })[];
         recommendationsAsCurrent: {
             id: string;
             createdAt: Date;
@@ -24,8 +41,8 @@ export declare class TechnologiesService {
             confidenceScore: number | null;
             resolvedAt: Date | null;
         }[];
-        name: string;
         id: string;
+        name: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;

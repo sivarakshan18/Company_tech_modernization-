@@ -9,12 +9,7 @@ interface ReadinessInput {
     status: string;
     completionPct: number;
     healthScore: number | null;
-    technologies: {
-        name: string;
-        version: string;
-        lifecycleState: string;
-        eolDate: Date | null;
-    }[];
+    teamSize: number;
     skillGap: {
         level: SkillGapLevel;
         missing: {
@@ -22,5 +17,5 @@ interface ReadinessInput {
         }[];
     };
 }
-export declare function deriveReadiness(input: ReadinessInput, now?: Date): Readiness;
+export declare function deriveReadiness(input: ReadinessInput): Readiness;
 export {};

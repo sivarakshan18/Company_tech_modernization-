@@ -4,37 +4,37 @@ export declare class FeaturesController {
     constructor(featuresService: FeaturesService);
     findAll(q?: string): import("../generated/prisma/internal/prismaNamespace").PrismaPromise<({
         project: {
-            name: string;
             id: string;
+            name: string;
             code: string;
         };
         technologies: ({
             technology: {
-                name: string;
                 id: string;
+                name: string;
                 version: string;
             };
         } & {
             createdAt: Date;
-            technologyId: string;
             featureId: string;
+            technologyId: string;
         })[];
         ownerEmployee: {
+            id: string;
             name: string;
             email: string;
             team: string;
             role: string;
-            id: string;
         } | null;
     } & {
-        name: string;
-        projectId: string;
         id: string;
+        name: string;
         deletedAt: Date | null;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         slug: string;
+        description: string | null;
+        projectId: string;
         docUrl: string | null;
         reusabilityStatus: import("../generated/prisma/enums").FeatureReusability;
         ownerEmployeeId: string | null;

@@ -73,6 +73,7 @@ export declare const ProjectScalarFieldEnum: {
     readonly description: "description";
     readonly status: "status";
     readonly priority: "priority";
+    readonly projectType: "projectType";
     readonly startDate: "startDate";
     readonly targetDate: "targetDate";
     readonly actualDeliveryDate: "actualDeliveryDate";

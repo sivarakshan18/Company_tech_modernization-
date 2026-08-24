@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProjectsController = void 0;
 const common_1 = require("@nestjs/common");
+const create_project_dto_1 = require("./dto/create-project.dto");
 const update_project_status_dto_1 = require("./dto/update-project-status.dto");
 const replace_technology_dto_1 = require("./dto/replace-technology.dto");
 const projects_service_1 = require("./projects.service");
@@ -24,6 +25,15 @@ let ProjectsController = class ProjectsController {
     }
     findAll() {
         return this.projectsService.findAll();
+    }
+    findOne(id) {
+        return this.projectsService.findOne(id);
+    }
+    create(body) {
+        if (!(0, create_project_dto_1.isValidCreateProject)(body)) {
+            throw new common_1.BadRequestException('body must contain name, priority, valid start/target dates (target >= start) and an integer businessCriticalityRating 1..5');
+        }
+        return this.projectsService.create(body);
     }
     updateStatus(id, body) {
         if (!(0, update_project_status_dto_1.isValidProjectStatus)(body?.status)) {
@@ -45,6 +55,20 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], ProjectsController.prototype, "findAll", null);
+__decorate([
+    (0, common_1.Get)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], ProjectsController.prototype, "findOne", null);
+__decorate([
+    (0, common_1.Post)(),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], ProjectsController.prototype, "create", null);
 __decorate([
     (0, common_1.Patch)(':id/status'),
     __param(0, (0, common_1.Param)('id')),

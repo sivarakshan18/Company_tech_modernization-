@@ -66,13 +66,13 @@ export declare class AnalyticsController {
             priorities: {
                 recommendationId: string;
                 current: {
-                    name: string;
                     id: string;
+                    name: string;
                     version: string;
                 };
                 recommended: {
-                    name: string;
                     id: string;
+                    name: string;
                     version: string;
                 };
                 confidenceScore: number | null;

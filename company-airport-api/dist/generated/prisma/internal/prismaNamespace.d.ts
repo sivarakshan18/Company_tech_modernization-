@@ -1222,6 +1222,7 @@ export declare const ProjectScalarFieldEnum: {
     readonly description: "description";
     readonly status: "status";
     readonly priority: "priority";
+    readonly projectType: "projectType";
     readonly startDate: "startDate";
     readonly targetDate: "targetDate";
     readonly actualDeliveryDate: "actualDeliveryDate";
@@ -1369,6 +1370,8 @@ export type EnumProjectStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
 export type ListEnumProjectStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectStatus[]'>;
 export type EnumPriorityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Priority'>;
 export type ListEnumPriorityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Priority[]'>;
+export type EnumProjectTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectType'>;
+export type ListEnumProjectTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectType[]'>;
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>;
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>;
 export type EnumTechCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TechCategory'>;
