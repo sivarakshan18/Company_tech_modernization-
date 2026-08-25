@@ -38,9 +38,23 @@ export class ProjectsService {
         technologies: { include: { technology: true } },
         // The employee AND their skills are needed here — a gap cannot be computed
         // from join rows alone, which is all this used to select.
+        // Soft-deleted people are NOT on the crew. The join row survives a soft delete by
+        // design (history is never destroyed), so filtering on unassignedAt alone kept
+        // departed employees staffing projects forever — and because team size, their
+        // skills and their experience all feed readiness, velocity and the skill gap, a
+        // project could read fully crewed with nobody actually on it. Found when the crew
+        // panel showed "Team 4 / Crew · 1": three of the four no longer existed.
         teamEmployees: {
-          where: { unassignedAt: null },
+          where: { unassignedAt: null, employee: { deletedAt: null } },
           include: { employee: { include: { skills: true } } },
+        },
+        // The append-only audit trail, oldest first — this is the project's real
+        // timeline, and it was being written on every status change but never read.
+        // Included here rather than behind a second endpoint so it arrives with the
+        // 60-second refresh the frontend already runs.
+        statusHistory: {
+          orderBy: { changedAt: 'asc' },
+          include: { changedBy: { select: { name: true } } },
         },
       },
       orderBy: { name: 'asc' },
@@ -312,10 +326,29 @@ export class ProjectsService {
       throw new NotFoundException(`Project "${id}" not found`);
     }
 
+    // A DELIVERY IS A CLAIM ABOUT THE WORK, not a label anyone may apply. The 3D experience
+    // flies a project to the client's airport and offers to record the delivery when it
+    // lands, and the UI only offers that for a finished project — but a frontend gate is
+    // advisory, and this is the record other people read. A project that is not complete
+    // cannot be Delivered.
+    if (dto.status === 'Delivered' && existing.completionPct < 100) {
+      throw new BadRequestException(
+        `Project "${id}" is ${existing.completionPct}% complete — only a project at 100% can be marked Delivered.`,
+      );
+    }
+
     const [project] = await this.prisma.$transaction([
       this.prisma.project.update({
         where: { id },
-        data: { status: dto.status },
+        data: {
+          status: dto.status,
+          // Stamped once and never overwritten: the date a project was delivered is a fact
+          // about the first delivery, so re-applying the status (or a later correction that
+          // passes back through Delivered) must not move it.
+          ...(dto.status === 'Delivered' && !existing.actualDeliveryDate
+            ? { actualDeliveryDate: new Date() }
+            : {}),
+        },
       }),
       this.prisma.projectStatusHistory.create({
         data: {

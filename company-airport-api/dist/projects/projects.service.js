@@ -34,8 +34,12 @@ let ProjectsService = class ProjectsService {
                 businessCapability: true,
                 technologies: { include: { technology: true } },
                 teamEmployees: {
-                    where: { unassignedAt: null },
+                    where: { unassignedAt: null, employee: { deletedAt: null } },
                     include: { employee: { include: { skills: true } } },
+                },
+                statusHistory: {
+                    orderBy: { changedAt: 'asc' },
+                    include: { changedBy: { select: { name: true } } },
                 },
             },
             orderBy: { name: 'asc' },
@@ -232,10 +236,18 @@ let ProjectsService = class ProjectsService {
         if (!existing) {
             throw new common_1.NotFoundException(`Project "${id}" not found`);
         }
+        if (dto.status === 'Delivered' && existing.completionPct < 100) {
+            throw new common_1.BadRequestException(`Project "${id}" is ${existing.completionPct}% complete — only a project at 100% can be marked Delivered.`);
+        }
         const [project] = await this.prisma.$transaction([
             this.prisma.project.update({
                 where: { id },
-                data: { status: dto.status },
+                data: {
+                    status: dto.status,
+                    ...(dto.status === 'Delivered' && !existing.actualDeliveryDate
+                        ? { actualDeliveryDate: new Date() }
+                        : {}),
+                },
             }),
             this.prisma.projectStatusHistory.create({
                 data: {

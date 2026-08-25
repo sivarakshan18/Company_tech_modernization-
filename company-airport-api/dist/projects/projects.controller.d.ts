@@ -87,6 +87,18 @@ export declare class ProjectsController {
             unassignedAt: Date | null;
             roleOnProject: string | null;
         })[];
+        statusHistory: ({
+            changedBy: {
+                name: string;
+            } | null;
+        } & {
+            id: string;
+            status: import("../generated/prisma/enums").ProjectStatus;
+            projectId: string;
+            note: string | null;
+            changedAt: Date;
+            changedById: string | null;
+        })[];
         id: string;
         name: string;
         deletedAt: Date | null;
@@ -189,6 +201,18 @@ export declare class ProjectsController {
             unassignedAt: Date | null;
             roleOnProject: string | null;
         })[];
+        statusHistory: ({
+            changedBy: {
+                name: string;
+            } | null;
+        } & {
+            id: string;
+            status: import("../generated/prisma/enums").ProjectStatus;
+            projectId: string;
+            note: string | null;
+            changedAt: Date;
+            changedById: string | null;
+        })[];
         id: string;
         name: string;
         deletedAt: Date | null;
@@ -290,6 +314,18 @@ export declare class ProjectsController {
             assignedAt: Date;
             unassignedAt: Date | null;
             roleOnProject: string | null;
+        })[];
+        statusHistory: ({
+            changedBy: {
+                name: string;
+            } | null;
+        } & {
+            id: string;
+            status: import("../generated/prisma/enums").ProjectStatus;
+            projectId: string;
+            note: string | null;
+            changedAt: Date;
+            changedById: string | null;
         })[];
         id: string;
         name: string;
@@ -413,6 +449,18 @@ export declare class ProjectsController {
             assignedAt: Date;
             unassignedAt: Date | null;
             roleOnProject: string | null;
+        })[];
+        statusHistory: ({
+            changedBy: {
+                name: string;
+            } | null;
+        } & {
+            id: string;
+            status: import("../generated/prisma/enums").ProjectStatus;
+            projectId: string;
+            note: string | null;
+            changedAt: Date;
+            changedById: string | null;
         })[];
         id: string;
         name: string;

@@ -25,14 +25,19 @@ AERIS/
 │   │   │                            #   FuelFarm, UpgradeHangar, JetBridges,
 │   │   │                            #   EmployeeCrowd + QueueBarriers (the check-in queue),
 │   │   │                            #   StadiumLights, RoofTrim, Trees,
-│   │   │                            #   AircraftInstances, ExplodedAircraft, DestinationBeacon
+│   │   │                            #   AircraftInstances, ExplodedAircraft,
+│   │   │                            #   ClientAirport (the delivery destination),
+│   │   │                            #   CompanyStatsBoard, PortfolioDestinations
 │   │   ├── experience/              # 'use client' root + ssr:false Canvas wrapper: ExperienceRoot, SceneCanvas,
 │   │   │                            #   CameraDirector, PanControls, ExposureSync, ShadowFocus
-│   │   ├── hud/                     # CheckInPanel, FlightDetailsPanel, FlightBreakdownPanel, DepartureBoardPanel,
-│   │   │                            #   DashboardPanel, RefuelPanel, OpsToolbar, StatusCluster, LegendPanel,
-│   │   │                            #   ClearanceBanner
-│   │   └── ui/                      # shared primitives (components/ui/ops/*)
-│   ├── store/                       # Zustand slices: scene, selection, data, uiOverlay, instancing
+│   │   ├── hud/                     # the dashboard shell: TopFilterBar, NavRail, RightPanel (+ sections/*),
+│   │   │                            #   FlightTimeline, CameraCluster, StoryCaption; plus CheckInPanel,
+│   │   │                            #   DashboardPanel, FeatureLibraryPanel, ProjectForm, EmployeeForm,
+│   │   │                            #   ClearanceBanner, QualityControl, PerfOverlay
+│   │   └── ui/                      # shared primitives (components/ui/ops/*: Panel, Tabs, Icon,
+│   │                                #   Primitives, SceneCallout/SceneMiniCard/ScenePartLabel)
+│   ├── store/                       # Zustand slices: scene, selection, data, uiOverlay, instancing,
+│   │                                #   quality, story
 │   ├── lib/three/                   # airportLayout.ts (THE master plan — read this first), gateLayout,
 │   │                                #   airfieldMarkings, airframeGeometry, personModel, fittedModel,
 │   │                                #   aircraftLayout, cameraKeyframes, departureLayout,
@@ -139,9 +144,29 @@ model MetricValue { id, metricDefinitionId, recordedAt: DateTime, value: Float, 
 
 Full field list/indexes: `company-airport-api/prisma/schema.prisma` directly. Key invariants: `status` is a stored current value plus a full `ProjectStatusHistory` audit trail — never overwrite it without also inserting a history row (Prisma has no declarative way to enforce this, it's a service-layer invariant). `predictedDeliveryDate`/`healthScore` are the two fields genuinely owned by the Python AI service and cached back onto the row so the frontend never calls it directly. `completionPct`/`healthScore` are stored, but any "speed" visualization is derived at read time, never persisted. All core entities (`Employee`/`Project`/`Technology`) are soft-deleted (`deletedAt`) so join/history/recommendation rows are never destroyed by a cascade.
 
-### State machine (9 storyboard steps)
+### State machine (10 camera modes)
 
-A single Zustand `SceneStep` enum drives everything; it is a **finite state machine with non-linear jumps** (user can go step 4 → 8 directly), not a linear scroll timeline:
+A single Zustand `SceneStep` enum drives everything; it is a **finite state machine with
+non-linear jumps** (4 → 8 directly), not a linear scroll timeline.
+
+**Phase 28 changed what it IS, not how it works.** These were the nine steps of a guided
+storyboard, advanced by a numbered strip of buttons. The navigation UX is now a single
+always-on dashboard (see *HUD shell* below), and the enum survives underneath as the
+**camera/interaction mode machine** — `CameraDirector`, `CAMERA_KEYFRAMES`,
+`STEP_FOCUS_ZONE`, `ShadowFocus`, the departure sequence, the tow logic and
+`DEINSTANCED_STEPS` all still key on it and are untouched. What changed is who calls
+`goToStep`. It now has **three** drivers, all funnelling through that one action:
+
+1. **The nav rail** — six of the ten modes are rail destinations (Overview, Fleet, Crew,
+   Departures, Portfolio, Dashboard).
+2. **Selection** — picking an aircraft, a board row or a timeline track enters
+   `SelectFlight`; the right panel's actions reach `FlightBreakdown`, `Optimization` and
+   `TakeoffDestination`. Those four are *contextual*: they have no rail entry because they
+   have no meaning without a selected project, and the rail highlights **Fleet** while the
+   viewer is in one.
+3. **The story sequencer** (`StoryDirector`) — a timed script of modes.
+
+Every mode is still reachable, so no keyframe is dead.
 
 ```ts
 enum SceneStep {
@@ -158,21 +183,132 @@ what keeps the nine steps in agreement with the layout when the layout moves.
 |---|---|---|---|
 | 1. Open Airport | — (`OVERVIEW_POSE`, framed on `CONTENT_BOUNDS`) | — | Cinematic low-oblique establishing shot over the whole site |
 | 2. Check-In | `checkIn` | Employee cards (Dept/Team/Role/Skills) | Instanced crowd — one baked character per employee — QUEUEING behind rope barriers at the desks, the line stepping forward in lockstep |
-| 3. Our Flights | `gateApron` | Painted gate numbers; hover card per aircraft | Instanced fleet parked at NUMBERED gates on a painted apron (lead-ins, taxilane, staging boxes — one canvas texture); labels are hover-only by default; the padded grid's spare slot is the glowing "+" CREATE gate (click → `ProjectForm`); a created project's aircraft taxis in live; camera distance fitted to the fleet size |
+| 3. Our Flights | `gateApron` | Painted gate numbers; a standing label card per aircraft | Instanced fleet parked at NUMBERED gates on a painted apron (lead-ins, taxilane, staging boxes, and the "Create new project" legend — one canvas texture); labels STAND by default up to the tier's `labelBudget` and hover promotes one to the full callout; the padded grid's spare slot is the glowing "+" CREATE gate (click → `ProjectForm`); a created project's aircraft taxis in live; camera distance fitted to the fleet size |
 | 4. Select Flight | `heroStand` | Start/Target Date, Progress, Priority | Selected aircraft de-instanced, scaled by `HERO_SCALE`, and **towed** from its gate to the isolated hero stand |
 | 5. Flight Breakdown | `heroStand` | Tech-to-part labels | GSAP-tweened `explodeAmount`; camera orbits the hero stand |
-| 6. Departure Board | `departureBoard` | Project, status, progress, gate, predicted — **on the board itself** | The physical board IS the interface: a canvas-texture face carries the live rows, each row is clickable, and picking one selects the project (highlighting its parked aircraft) and opens the small `ProjectContextPanel` **without leaving the step** |
+| 6. Departure Board | `departureBoard` | Project, status, progress, gate, predicted — **on the board itself** | The physical board IS the interface: a canvas-texture face carries the live rows, each row is clickable, and picking one selects the project (highlighting its parked aircraft) and opens the right panel **without leaving the mode** |
 | 7. Control Tower | `controlTower` | 2D analytics dashboard | Canvas opacity crossfade to DOM dashboard (canvas stays mounted) |
-| 8. Refuel & Upgrade | `servicePad` | Part/tech picker | Aircraft taxis to the service stand in front of the upgrade hangar; part highlight on hover |
-| 9. Takeoff & Destination | — (follows the aircraft) | — | Push back, taxi to Alpha, backtrack, line up on runway 27, roll west, climb out; chase camera easing into a pull-back over the whole airport |
+| 8. Optimization | `servicePad` | Team, velocity concerns, capability coverage | Aircraft taxis to the service stand in front of the upgrade hangar; part highlight on hover |
+| 9. Takeoff & Destination | — (follows the aircraft, ends at `CLIENT_AIRPORT`) | — | **The delivery run.** Push back, taxi to Alpha, backtrack north to the threshold of the assigned runway (1 from a gate, 2 from the service pad), roll south past the whole airport, climb, cruise, descend, **land at the client's airport**, roll out and taxi onto their stand, where the client comes out to receive it; chase camera easing into the arrival shot from just before touchdown. A project already delivered opens standing there instead of re-flying |
 
 `STEP_FOCUS_ZONE` in `lib/three/cameraKeyframes.ts` is the shared step→zone map; it also
 drives the zone-fitted shadow camera in `components/experience/ShadowFocus.tsx`.
 
 `goToStep()` is the only entry point; `CameraDirector` (one R3F component) reacts to `sceneStep` changes by building/interrupting a GSAP timeline over a plain proxy object, applied to the real camera inside `useFrame`. Non-adjacent jumps (e.g. 2→8) auto-route through a shared elevated "overview" via-point rather than requiring N² bespoke paths.
 
+### HUD shell (the ops dashboard)
+
+One always-on layout over the canvas, mounted by `ExperienceRoot`. Five regions:
+
+| Region | Component | Carries |
+|---|---|---|
+| Top bar | `TopFilterBar` | Six single-active portfolio filter chips with live counts, the Tour button, the day/night switch. Nothing else — no search, bell or avatar, because none of them would do anything |
+| Left rail | `NavRail` (62px) | Six camera-mode destinations, New project, Features, Reports (real CSV downloads via `app/api/export/[name]`), Settings (scene layers + `QualityControl`), and Recenter |
+| Right panel | `RightPanel` (340px) | Open **iff a project is selected** — visibility is derived from `selectedFlightId`, never stored. Five tabs from `components/hud/sections/*`: Overview, Team, Technology, Timeline, Metrics |
+| Bottom strip | `FlightTimeline` | One track per visible project, aircraft marker at `progressPct`, status legend. Click selects |
+| Bottom-right | `CameraCluster` | Airport clock, zoom, 3D/2D |
+
+`CheckInPanel` keeps a column of its own beside the rail: it is about people rather than a
+project, so it is not a tab on the project panel. `DashboardPanel` stays always-mounted for
+the step-7 opacity crossfade, and the right panel and timeline hide on `dashboardVisible`.
+
+**The filter is single-active and visibility-only.** `lib/hud/projectFilter.ts` owns the
+semantics; the three status buckets partition the fleet so their counts sum to All. It is
+applied at render time, downstream of stand allocation — see the Gotchas.
+
+### Storytelling mode
+
+Two cinematics, both **sequencers over the existing FSM** rather than new camera machinery.
+`store/storySlice.ts` holds only what the DOM reacts to (mode, beat index, subject id,
+return step); `components/experience/StoryDirector.tsx` owns the timing — go to the beat's
+mode, wait for `isTransitioning` to clear, dwell, advance. `lib/hud/storyScript.ts` is the
+single owner of narrative content, and every caption is a **function of the live store**, so
+the tour narrates the portfolio that exists. `?storyDwell=` scales dwell times for headless
+verification.
+
+- **Tour** (top bar): overview → crew → fleet → departures → tower → portfolio.
+- **Project story** (right panel): intro → breakdown → crew/velocity → departure.
+
+**Readiness decides the project script at BUILD time, and this must not be "fixed" into a
+fake takeoff later.** A `hold` project's story omits the departure beat entirely and ends on
+its stand with the real hold reasons — a grounded aircraft sent to the takeoff mode gives a
+chase shot of an empty runway. A `review` project keeps the beat and stops at the
+hold-short, exactly as `departureCeiling()` dictates, with a real "Review in tower" action.
+
+While a story plays, a full-screen shield sits above **everything including the
+always-mounted dashboard** and any pointer-down on it exits; only the caption's own controls
+sit above the shield. Escape exits too.
+
 ### 3D mechanics
 
+- **The site plan is the authority on placement, and it is a PLAN drawing.** `layout.png`
+  arranges the airport as: Terminal, Tower and Departure Board adjacent in a ROW across the
+  top; the gate apron ("group of flights") as a block below them on the left; the hero stand
+  ("single flight") as a round pad between that apron and the runways; the company's own
+  operations bottom-left; and the two runways as a VERTICAL parallel pair down the right.
+  The scene is built to it literally. The plan's own captions stay ON the plan: floating
+  labels over the buildings were tried and removed at the user's request — the arrangement
+  has to read from the geometry, and the HUD already names whatever is selected.
+- **Two runways, two delivery streams, running NORTH-SOUTH along Z.** `RUNWAYS` holds
+  `RUNWAY_1` (primary, 260 x 5 at x = 100, designators 18R/36L) and `RUNWAY_2` (secondary at
+  x = 122, staggered to z ∈ [−145, 100], 18L/36R); `RUNWAY` is a back-compat alias for the
+  primary and every consumer that predates the pair genuinely means it. `RunwaySpec` names
+  its fields `centreX`/`minZ`/`maxZ` deliberately, so anything written against the old
+  east-west model fails to COMPILE rather than silently drawing a runway across the aprons. `RUNWAY_WAYPOINTS` derives each runway's hold
+  short / threshold / rotate / departure end. `runwayFor(origin)` in `departureLayout.ts` is
+  the ONE place that decides which is used — gate departures (the standard delivery stream,
+  and everything the portfolio simulates) take runway 1, service-pad departures (the
+  Optimization stream) take runway 2. Departures roll SOUTH, entering at the northern
+  threshold, so the whole take-off roll passes the aprons and continues on toward the
+  client. Both `ExplodedAircraft` and `CameraDirector` derive it
+  from the same state, for the same reason `departureCeiling` and `resolveDepartureStart`
+  are shared: two consumers of one route need one answer, or the chase films empty concrete.
+- **Two routes to two different truths, and both must stay.** `getDepartureRoute` flies to
+  `getDestinationPosition()`, whose DISTANCE encodes the project's completion — that is the
+  portfolio view's entire language, where every project is in the air at once, each as far
+  along its route as it is along its delivery, and a project at 30% must never be seen
+  landing. `getDeliveryRoute` is the step-9 cinematic: this project, flown the whole way to
+  the customer and handed over, ending on the client's stand. Step 9 has always flown its
+  route to completion regardless of the project's percentage; what changed is that the end
+  of it is a real place. Do not "unify" these — collapsing them either makes the portfolio
+  lie or makes the delivery never arrive.
+- **The client's airport is an Envelope and constants, NOT a Zone.** A Zone carries a camera
+  approach and a clearance ring and it feeds `CONTENT_BOUNDS`, which the establishing shot
+  and the portfolio framing are both fitted to; promoting `CLIENT_AIRPORT` would drag the
+  overview 150+ units west to frame a site it is not about, and churn every exhaustive
+  `Record<ZoneId, …>`. `WORKS_AREA` is the established precedent. `terrainSurface.ts` gained
+  a second level zone for it so the strip is not laid over procedural relief.
+- **The delivery is a discrete EVENT, and that is what the story waits on.** The instance
+  state union runs `parked → taxiing → holding → airborne → landing → arrived → delivered`;
+  `'arrived'` fires `markFlightArrived`, and `'delivered'` follows a short hand-over dwell
+  during which the client party walks out. Progress itself stays a per-frame local scalar
+  (the architecture rule), so these states are the only thing that crosses the bridge — and
+  they are what let `StoryBeat.until` end a beat on the arrival instead of guessing a dwell,
+  and what `data-departure-state` publishes for the headless driver.
+- **Click-to-focus frames an object from its MEASURED bounds, through the one camera
+  controller.** `store.focus` + `focusKey` (in `sceneSlice`, because it is camera state and
+  must clear atomically with a step change) feed `CameraDirector`, which branches
+  `computeFocusTarget(...)` against `resolveCameraTarget(...)` and tweens the result with the
+  same `tweenCameraTo` every authored keyframe uses. Viewer zoom/pan/orbit still compose on
+  top, because focus writes the base proxy and never those offsets. Three things are
+  load-bearing: the effect depends on the SCALAR `focusKey`, never the focus object (the
+  hydrate-poll identity trap); the step-5 orbit and step-9 chase per-frame proxy overwrites
+  are gated on `!focus` or they stomp the pose the frame after the tween lands; and a long
+  focus routes through the overview via-point on TRAVEL distance, since a focus does not
+  change `sceneStep` and the step-distance test would read zero.
+- **`worldBoundsOf` is a manual walk, NOT `Box3.setFromObject`.** three's version includes
+  invisible objects, and for an `InstancedMesh` it uses a bounding box it computes once and
+  never invalidates — the same stale cache that forces `frustumCulled={false}` on every
+  `<Instances>` here, because drei writes instance matrices in `useFrame`, i.e. after the
+  cache is filled. A bounds walk built on it silently returns a box at the world origin.
+  `scripts/verify/focus.ts` carries that exact regression test.
+- **The focus fit projects the subject's corners onto the camera basis** — width against the
+  HORIZONTAL fov, height against the vertical, plus the half-depth toward the camera. The
+  naive `maxDimension * multiplier` is wrong twice: it over-pulls by the aspect ratio (the
+  documented gotcha), and it is direction-blind — runway 1 is 260 long but subtends ~39 units
+  of screen height down its own axis, with ~122 of depth. Profiles live in
+  `FOCUS_PROFILES` as an exhaustive `Record<FocusKind, FocusProfile>` so the compiler
+  enumerates every kind when one is added.
 - **The master plan**: `lib/three/airportLayout.ts` owns every world coordinate — zones, their clearance rings, the runway/taxiway/service-road geometry, the site bounds and the overview pose. Read it before touching anything positional. Nothing else should hard-code a world coordinate; the twelve files that used to are what let the terminal end up 3 units from the fleet.
 - **Camera transitions**: `CAMERA_KEYFRAMES: Record<SceneStep, CameraTarget>` is derived from the zones rather than hand-typed. `resolveCameraTarget(step, selectedFlight, fleetSize)` handles the two dynamic cases: step 3's distance is fitted to the actual apron size so "our flights" reads the same at four projects or twenty, and step 9 lands where the per-frame chase picks up. GSAP tweens a plain proxy; `useFrame` applies it; `isTransitioning`/`transitionProgress` live in Zustand so the HUD can disable nav during a move. Interrupting a transition kills the in-flight timeline and starts from the camera's current interpolated position. Jumps of more than one step route through `OVERVIEW_POSE` via `tweenCameraVia` — across a 336-unit site a straight line either clips the terminal or reads as a teleport.
 - **Viewer controls**: three composable offsets on top of whatever pose the step produced — `zoom` (a multiplier, 0.25..8), `pan` (ground-plane translation, ±160) and `orbit` (`{yaw, pitch}` offsets). All three are applied at the END of `CameraDirector`'s `useFrame`, never tweened into the GSAP proxy, so the tween can't fight the user's input; and all three are eased toward their store values rather than applied raw, so a wheel notch glides. `CameraDirector` rebuilds the eye vector in spherical space, which makes orbit and zoom one composed move; with a neutral orbit it round-trips exactly to the old behaviour. `PanControls` owns input only: left-drag pans by raycasting the ground plane, right-drag (or shift+left) orbits, pinch zooms. `goToStep` resets all three.
@@ -191,7 +327,7 @@ drives the zone-fitted shadow camera in `components/experience/ShadowFocus.tsx`.
 
 ## Roadmap
 
-Phases 1–13, 15 and 16 are complete; **14 is the only one not started.** The rules each
+**All phases below are complete (1–29).** The rules each
 completed phase established live in Architecture above, Day/night colour system below, and
 Gotchas — those are the sections that change behaviour. This list is a shipped-scope index.
 
@@ -426,9 +562,11 @@ Gotchas — those are the sections that change behaviour. This list is a shipped
       16 units of open apron over ~5 s. The `position` prop stays the destination — React
       commits land between draws and `useFrame` runs before every draw, so the eased pose
       always wins the rendered frame.
-    - **Labels are hover-only by default** (`showSceneAnchors` now defaults false and the
-      pin toggle means "show ALL labels"); per-stand invisible pick discs + a pointer
+    - **Labels are hover-only by default** (`showSceneAnchors` defaulted false and the
+      pin toggle meant "show ALL labels"); per-stand invisible pick discs + a pointer
       cursor keep aircraft easy to hit without cards. `PortfolioFleet` shares the flag.
+      *(Phase 28 reversed the default — labels now stand on the apron view, capped by the
+      tier's `labelBudget`.)*
     - **`POST /projects`** (`create-project.dto.ts` manual guard; `ProjectsService.create`
       in one interactive `$transaction`: project → initial `ProjectStatusHistory` row →
       `ProjectTechnology` → team (closing other active assignments, the
@@ -471,7 +609,7 @@ Gotchas — those are the sections that change behaviour. This list is a shipped
     budget audit, LOD, low-tier fallback, quality tiers. **CORRECTION: `frameloop="demand"`
     is NOT reachable globally and that goal is withdrawn.** `setFrameloop()` resets
     `clock.elapsedTime` to 0, and five components (`ExplodedAircraft`, `CameraDirector`,
-    `PortfolioFleet`, `DestinationBeacon`, plus every `sin(elapsedTime)` phase) subtract a
+    `PortfolioFleet`, `PortfolioDestinations`, plus every `sin(elapsedTime)` phase) subtract a
     stored start time — a reset sends the departure's elapsed time NEGATIVE and desyncs the
     chase from the aircraft. Demand mode also needs something to call `invalidate()`, and
     this scene animates unconditionally. The render-stride gate in `QualityGovernor` is the
@@ -589,6 +727,129 @@ Gotchas — those are the sections that change behaviour. This list is a shipped
     - **`lib/three/damp.ts`** — frame-rate-correct exponential smoothing, replacing the
       per-FRAME easing constants in `CreateGate` and `ExplodedAircraft`'s bank.
 
+28. **Ops Command Center + storytelling** ✅ — the ten-step guided storyboard replaced by a
+    single always-on dashboard, and two cinematics added on top of it.
+    - **The step strip is gone.** `OpsToolbar`, `StatusCluster`, `LegendPanel`,
+      `ProjectContextPanel`, the dead `TopBar` and `lib/hud/stepMeta.ts` are deleted;
+      `FlightDetailsPanel`, `ProjectOptimizationPanel` and `FlightBreakdownPanel` were
+      **gutted into `components/hud/sections/*`** and their shells deleted. What replaced
+      them: `TopFilterBar`, `NavRail`, `RightPanel`, `FlightTimeline`, `CameraCluster` — see
+      *HUD shell* above. The `SceneStep` FSM survives untouched as the camera-mode machine.
+    - **One unified filter.** `portfolioFilter` (all/client/product/inProgress/atRisk/
+      completed) replaces `projectTypeFilter`; single-active, visibility-only, and the three
+      status buckets partition the fleet so their counts sum to All.
+    - **Glass chrome**, reversing Phase 12's flat-chrome decision — see the Day/night
+      section for the tokens and the two things that make it work.
+    - **`TYPE_LIVERY`** — aircraft wear client-blue / product-violet / unclassified-bare
+      rather than a per-project IDENTITY hue, which also removed the filtered-index colour
+      bug. Accents ride instanced stand rings, because per-instance emissive does not exist.
+    - **Labels stand by default**, capped by a new `labelBudget` quality knob (0 on `low`,
+      which the Settings toggle cannot override). The create gate says "Create new project"
+      in apron paint; the fuel farm got a lit `BuildingSign` (new `lib/three/signFace.ts`).
+      Exploded parts are labelled with bracket-cornered `ScenePartLabel`s, all of them, not
+      just the hovered one.
+    - **Story mode** — `store/storySlice.ts`, `StoryDirector`, `StoryCaption`,
+      `lib/hud/storyScript.ts`. See *Storytelling mode* above; the readiness-honest script
+      rule is the part most likely to be "fixed" into a lie later.
+    - **`statusHistory` finally leaves the database.** It had been written on every status
+      change since Phase 8 and read by nothing. One line added to `findAll()`'s include, one
+      adapter field, and the Timeline tab renders it — no new endpoint, no migration.
+    - **New settle hook**: `data-transitioning` on the root shell. The documented
+      `[data-step-index="0"]` probe died with OpsToolbar.
+    - **Layout moved to match the reference arrangement**: the control tower crossed to the
+      terminal side (x +96 → −96 — three tall structures had been stacked in the eastern
+      third), the departure board came in from the site's western edge to the plaza between
+      terminal and gates, and the fuel farm moved inboard so its sign sits inside frame.
+      `heroStand` shifted 4 units west after the fuel-farm move exposed a 0.3-unit margin
+      against the service pad's taxi route — see the Gotchas.
+    - **A real data bug fell out of the crew panel**: soft-deleted employees were still
+      staffing projects, inflating readiness, velocity and skill gap. Also in the Gotchas.
+
+29. **Two runways, the client's airport, and a delivery that is recorded** ✅ — the story
+    finally reaches its end. The experience could show a project being built, crewed and
+    launched, and then the aircraft hovered beside a floating ring several hundred units up,
+    forever, and reset the whole flight the next time anyone looked at it. Nothing in the
+    database ever recorded that a project had been delivered.
+    - **The site was rebuilt to the plan drawing, and the airfield turned through 90°.**
+      `layout.png` is the authority: Terminal, Tower and Departure Board adjacent in a row
+      across the top; the gate apron below them on the left; the hero stand as a round pad
+      between that apron and the runways; the company's operations bottom-left; and the two
+      runways as a vertical pair down the right. `RunwaySpec` changed shape with the axis
+      (`centreZ/minX/maxX` → `centreX/minZ/maxZ`) *deliberately*, so all eight consumers had
+      to be revisited instead of quietly drawing their geometry across the aprons.
+      Floating captions over the buildings were tried and removed — the geometry carries it.
+    - **A second runway.** `RunwaySpec` / `RUNWAY_1` / `RUNWAY_2` / `RUNWAYS` in
+      `airportLayout.ts`, with `RUNWAY` kept as an alias because every pre-existing consumer
+      genuinely means the primary. Runway 1 sits at x = 100, runway 2 at x = 122 with its
+      northern end staggered fifteen units clear of runway 1's so the service stream's
+      crossing is over grass — see the Gotchas. `RUNWAY_WAYPOINTS` derives each runway's hold
+      short, threshold, rotate point and departure end; departures roll SOUTH from the
+      northern threshold, so the take-off roll passes the whole airport.
+    - **The two runways are two delivery STREAMS**, not decoration. `runwayFor(origin)`:
+      a gate departure (the standard stream, and everything the portfolio simulates) uses
+      runway 1; a departure from the Optimization service pad uses runway 2. That also fixed
+      the service route, which used to backtrack 25 units east along Alpha before rolling the
+      whole length back west.
+    - **`CLIENT_AIRPORT`** — a strip, one stand, one small building, the client party and a
+      delivered ring, south-west of runway 1's departure end: the plan drawing's bottom-left
+      "Airport" block, reached by flying the length of the site and easing west on descent. **An Envelope and constants, NOT a
+      Zone**, deliberately: a Zone feeds `CONTENT_BOUNDS`, and making this one would drag the
+      establishing shot 150 units west to frame a site it is not about. Deliberately minimal
+      — every rich aerodrome component stays on the company side, because the contrast is
+      what makes it read as the customer's airport.
+    - **`getDeliveryRoute`** — taxi, roll, climb, cruise, descend, land, roll out and taxi
+      onto the client's stand, with a `touchdownProgress` mark alongside the existing
+      `rotateProgress` and `holdShortProgress`. It sits BESIDE `getDepartureRoute` rather
+      than replacing it: the portfolio view still encodes completion as destination distance,
+      and must keep doing so. See the Architecture note below.
+    - **Readiness is unchanged and still physical.** `holdShortProgress < rotateProgress <
+      touchdownProgress`, so `departureCeiling()` clamping a `review` flight at the hold
+      short makes reaching the landing phase impossible by construction rather than by care.
+    - **The delivery is an EVENT now.** The instance-state union gained `'landing'` and
+      `'delivered'`; `arrivedFlights` + `markFlightArrived` joined `uiOverlaySlice` beside
+      `towerClearances`. `'arrived'` had existed since Phase 19 and was read by nothing.
+      Re-entering step 9 for a delivered project now shows it standing at the client's
+      airport instead of replaying the flight — in `ExplodedAircraft`, in `CameraDirector`'s
+      chase guard and in `resolveCameraTarget`, all three.
+    - **The camera lands with it.** The pull-back over the origin airport is gone; the chase
+      now eases into `CLIENT_AIRPORT.cameraArrival` from just before touchdown and holds
+      there through the hand-over.
+    - **The story waits instead of guessing.** `StoryBeat.until` (predicate + timeout) makes
+      a beat event-ended; `StoryDirector` subscribes rather than arming a dwell timer. The
+      old 12-second departure beat exited mid-climb for any project slower than average — the
+      viewer was told a project had been delivered while watching it halfway there. A new
+      `delivered` beat follows the arrival.
+    - **`Delivered` reaches Postgres**, by explicit confirmation rather than automatically:
+      `DeliveryConfirmation` offers it when the aircraft is on the client's stand and the
+      project is genuinely finished and was genuinely cleared to fly, and never during a
+      story. `updateStatus` stamps `actualDeliveryDate` once and **refuses any project below
+      100%** — a rule enforced only in the DOM is not enforced. New `PATCH` proxy at
+      `app/api/projects/[id]/status`, `updateProjectStatus` in `lib/api/mutations.ts`. No
+      migration: the column has existed since Phase 8 and nothing had ever written it.
+    - **The tower answers the company-level questions**: total vs active projects, deliveries,
+      crew, teams, technologies, the client/product split, most-used technologies RANKED by
+      their real `ProjectTechnology` counts, unstaffed projects, and how many aircraft are
+      moving. All derived client-side from data the store already holds — counts, not second
+      opinions; every judgement they lean on stays API-owned. `/analytics/overview` remains
+      unwired on purpose (Reports/CSV/Power BI read it).
+    - **The terminal says what the company is.** `CompanyStatsBoard` on the forecourt, drawn
+      by `companyStatsFace.ts` from `companyStats.ts` — which is the single owner of those
+      values, so the board and the tower cannot disagree.
+    - **Fixed along the way**: `WORKS_AREA` was a ZERO-WIDTH rectangle (clamped to its
+      neighbours' clearance rings instead of their footprints), so the contractor's compound
+      had no hardstanding and trees could plant through the parked plant. `grantClearance`
+      did not actually refuse a `hold` flight despite `store/types.ts` claiming it did.
+      The fake, hash-picked `destinationCity` — referenced by nothing — is deleted.
+    - **Verification became real.** `npm run verify:routes` checks the route geometry in
+      plain node in milliseconds; `npm run verify:e2e` drives the app in a browser against
+      the live database. `playwright` is now a real devDependency.
+      `scripts/verify/_framing_search.ts` is the other half: it projects every zone centre
+      and all four site corners through a real `PerspectiveCamera` across a grid of candidate
+      establishing shots and returns the best one that crops nothing and leaves no zone under
+      the chrome. That is how `OVERVIEW_POSE` was re-derived when the site changed shape from
+      335 x 168 to 277 x 278 — a search costing milliseconds against a screenshot costing two
+      minutes a candidate.
+
 15. **Colour & Legibility** ✅ — the `IDENTITY` colour family alongside `PALETTE` (per-project
     liveries, crew clothing, bay signage, roof trim), the green belt, stadium floodlights, and
     a day rig rebalanced by cutting fill rather than raising exposure. See Day/night colour
@@ -632,20 +893,53 @@ underfoot, warm concrete `#AEB4B6` aprons, distinctly darker asphalt `#6F767B`, 
 structures that are light **but not white**. Lit windows and lamp heads switch off, because
 lamps blazing under a midday sun read as someone having forgotten them.
 
-**Two families, not one.** `PALETTE`'s saturated tokens are a DATA channel. `IDENTITY`
+**Three families, not one.** `PALETTE`'s saturated tokens are a DATA channel. `IDENTITY`
 (indigo `#4C6FD6`, ochre `#C89A3C`, rust `#C2673F`, sage `#5E9B7A`, plum `#8A5AA8`, steel
 `#4E7C93`) is the MATERIAL channel — what a thing is painted, as opposed to how it is doing.
-Liveries, crew clothing, check-in signage and roof trim draw from it; rings, cards and meters
-never do. Two rules keep it working:
+`TYPE_LIVERY` is the CLASSIFICATION channel, for aircraft only. Two rules keep all three
+working:
 
-1. **Hue-disjoint from status.** No identity hue is a green, a pure amber or a red, so a
-   coloured hull can never be misread as "delayed". Sage is the closest call and is
-   deliberately desaturated and blue-shifted well clear of `emerald`.
+1. **Hue-disjoint from status.** No identity or livery hue is a green, a pure amber or a
+   red, so a coloured hull can never be misread as "delayed". Sage is the closest call in
+   IDENTITY and is deliberately desaturated and blue-shifted well clear of `emerald`; the
+   livery magenta is the closest in `TYPE_LIVERY` and sits well clear of `coral`.
 2. **Mid-value, every one.** Each sits around L\* 50–62, which is what lets one hex read
    against a near-black night apron AND a near-white day one — a pastel disappears on white,
    a neon glares on it. Themes then adjust **lightness only**, never hue or saturation, via
-   `identityFor()` in `lib/three/sceneTheme.ts` (`identityShift`: +0.08 night, −0.08 day).
-   A project whose colour moved with the time of day would stop being that project's colour.
+   `identityFor()` / `liveryColorFor()` in `lib/three/sceneTheme.ts` (`identityShift`:
+   +0.08 night, −0.08 day). A colour that moved with the time of day would stop being that
+   thing's colour.
+
+**`TYPE_LIVERY` — aircraft wear their project TYPE (Phase 28).**
+
+| Type | Hull | Accent |
+|---|---|---|
+| Client Project | `#4A6FC9` deep blue | `#35D6F0` cyan |
+| Company Product | `#6E4BC4` dark violet | `#E14FD0` magenta |
+| Unclassified | `#7C8794` bare metal | *none* |
+
+Hulls previously drew a per-project hue from `IDENTITY` by fleet index. That made every
+aircraft individually identifiable and made the fleet as a whole say nothing — you could
+tell A1 from A2 but not client work from internal product, which is the split the business
+manages by. Per-project identification moved to the gate numeral and the label card, which
+carry the project's *name* and never ran out at seven. The change also removed a live bug:
+`AircraftInstances` passes the FILTERED order, so an index-derived colour renumbered every
+hull the moment a filter chip was clicked.
+
+Unclassified is deliberately **unpainted**, not a sixth colour: bare metal is the honest
+reading of "nobody has said what this is", and it makes the classification gap visible on
+the apron rather than hiding it behind a pretty hue.
+
+**Where the accent can and cannot go.** An `InstancedMesh` carries ONE per-instance colour
+attribute, which multiplies the material's base colour; there is **no per-instance
+emissive**, and splitting the hull material per type would double the fleet's draw calls and
+glow the whole fuselage besides. So the accent lives on geometry of its own — an instanced
+stand ring in unlit `MeshBasicMaterial` at `toneMapped={false}`, where the per-instance
+colour *is* the emitted look and bloom picks it up — plus the de-instanced hero aircraft,
+which has a material of its own.
+
+`IDENTITY` keeps everything else: crew clothing, check-in bay signage, roof trim, service
+vehicles. It is no longer used for hulls.
 
 **Accent and status are fixed across both themes**, because they encode data and a status
 colour that shifts with the time of day stops being readable as status:
@@ -656,7 +950,32 @@ colour that shifts with the time of day stops being readable as status:
 | `emerald` | `#35E07F` | on time, delivered |
 | `amber` | `#FFB52E` | at risk, in progress, **and all hazard/taxiway markings** |
 | `coral` | `#FF4D5A` | delayed, error |
-| `violet` | `#5B3FBF` | account affordances only |
+| `violet` | `#5B3FBF` | DOM chrome only — see below |
+
+The old rule "violet is reserved for account/collaboration affordances and never encodes
+status" is **superseded in the viewport**: violet now means "internal product" there, via
+`TYPE_LIVERY`. The DOM's `--color-brand-violet*` tokens are unaffected, because they were
+only ever used by account chrome this dashboard does not have.
+
+**The DOM chrome is GLASS (Phase 28), reversing Phase 12.** That phase recorded "the
+reference chrome is FLAT and near-opaque — there is no frosted glass, no backdrop blur"; it
+was sampled from a different reference, and the current one is glassmorphic throughout.
+Chrome tokens in `app/globals.css` are now translucent (night panel `rgba(15,23,42,0.62)`,
+border `rgba(255,255,255,0.10)`) and are layered by ALPHA rather than by three flat greys —
+night lifts a surface by adding white, day by adding ink, because the scene behind is bright
+rather than near-black. Two consequences worth knowing:
+
+- **A chrome token alone is not glass.** It only makes a surface translucent; without the
+  blur the scene reads straight through and the panel looks washed out. Background and blur
+  ship together as the `.ops-glass` / `.ops-glass-bar` / `.ops-glass-toolbar` utilities, and
+  a component must never hand-roll `backdrop-filter`.
+- **The low quality tier drops the blur.** It is a per-frame compositor pass over a live
+  WebGL canvas. `ExperienceRoot` mirrors `qualityTier` to `data-quality` on `<html>` and the
+  CSS pays for legibility with opacity instead.
+
+Two surfaces stay near-opaque on purpose: `--color-chrome-callout` (a 3D-anchored card must
+read against arbitrary scene content and sits over moving geometry, where a blur is both
+expensive and unstable) and the modal scrims.
 
 Two deliberate consequences: taxiway centrelines are amber rather than the accent (real
 taxiway markings are yellow, and it keeps cyan meaning "you selected this"), and runway edge
@@ -691,6 +1010,18 @@ what bloom now has something to bloom.
 ### company-airport (frontend)
 - `npm run dev` / `npm run build` / `npm run start`
 - `npm run lint` — ESLint, no `--fix`
+- `npm run verify:focus` — click-to-focus geometry, in plain node: bounds measurement
+  (nested groups, invisible objects, an InstancedMesh whose matrices were written after a
+  cached box, degenerate inputs) and camera framing (every kind inside the frame, the
+  distance ladder monotonic, the aspect rule, and agreement with the authored keyframes).
+- `npm run verify:routes` — departure/delivery route geometry, in plain node (no browser).
+  Marker ordering, ground contact, centreline adherence, touchdown on the client strip and
+  runway separation. Milliseconds, where a screenshot of the same claim costs minutes.
+- `npm run verify:e2e` — the browser end-to-end pass. Needs Postgres up, the backend on 3001
+  (started FIRST) and `npm run dev` on 3000, plus a one-time `npx playwright install
+  chromium`. Drives the real app against the real database: tower numbers vs the API,
+  progress agreement, readiness behaviour, the full delivery run, and the eight required
+  screenshots (written to `verification-shots/`).
 - `npx tsc --noEmit` — standalone typecheck
 - `npm run models:generate` / `models:fetch` / `models:normalize` / `models:person` /
   `models:floodlight` — asset pipeline (generate + Meshopt; fetch a Sketchfab model; normalize
@@ -711,7 +1042,10 @@ what bloom now has something to bloom.
 
 ### Repo tooling (`.claude/`)
 - `/verify-repo` — the cross-project build/lint/test pass (brings the Postgres container up first).
-  Prefer it over running the three projects' checks by hand.
+  Prefer it over running the three projects' checks by hand. It proves the code COMPILES;
+  it cannot prove an aircraft reaches the client or that the tower agrees with the database.
+  `npm run verify:e2e` in `company-airport` is the other half, and neither subsumes the
+  other — run `/verify-repo` first, the driver second.
 - `/implement-phase` — the roadmap-phase workflow; scopes work to one phase of the Roadmap above.
 - `/website-cloner` — visual design cloning. Its `scripts/` also hold `video-frames.mjs`, which
   frame-samples a video by seeking a `<video>` in headless Chromium (there is no ffmpeg here).
@@ -720,6 +1054,182 @@ what bloom now has something to bloom.
   hand-run `npm run format` on them.
 
 ## Gotchas
+
+- **The terminal asset's name is baked in, so the building is re-named with a PANEL.**
+  `terminal-building.glb` carries the word "AIRPORT" as moulded geometry plus texture — there
+  are no glyph nodes to address and no way to re-letter it in place. `TerminalSignLights`
+  therefore mounts an opaque dark board over it carrying lit "TERMINAL" lettering, drawn with
+  `signFace.ts` (the 2D-canvas path — the ban is on drei's `<Text>`/troika SDF pipeline, not
+  on glyphs). Two things that took a render each to get right, and could not be reasoned out
+  from the constants: the board must be **34 wide**, because the baked word spans ~29 of the
+  44-unit facade and a 27-wide board left the leading "A" and trailing "RT" showing; and it
+  sits at **0.85 of the building height**, because the lettering is high on the facade just
+  under the roofline and a board at 0.8 sat three units below it. The board is also NOT
+  theme-gated, unlike the marquee — hiding it by day would put the wrong word back on the
+  building.
+- **Scene geometry is sized against the PEOPLE, not against the building.** The check-in
+  gates were 3.5 units wide by 3.4 tall, which looks right against a 44-unit facade and is
+  four to five figures wide against the 1.7-unit baked crowd — the queue read as ants at a
+  hangar door. Anything a person stands next to, walks through or queues at gets checked
+  against `PERSON_HEIGHT`, not against the structure it belongs to.
+- **Rotating the airfield's axis is a TYPE change, deliberately.** `RunwaySpec` went from
+  `{centreZ, minX, maxX}` to `{centreX, minZ, maxZ}` when the field turned north-south. That
+  is what made the compiler enumerate all eight consumers — paving, paint, edge lights,
+  strobes, approach masts, routes, the portfolio framing and the client strip — instead of
+  letting each one keep compiling while drawing its geometry across the aprons. Renaming the
+  fields was the cheap half; the value was that nothing could survive the rotation silently.
+- **A ground plane rotated −90° about X maps its own width to world X and its own height to
+  world Z.** So a Z-aligned runway is `planeGeometry(width, length)`, not
+  `planeGeometry(length, width)` — and its marking texture, drawn long-side-along-the-canvas,
+  needs `texture.center.set(0.5,0.5); texture.rotation = -Math.PI/2` to match. Without the
+  turn every stripe and numeral is painted ACROSS the strip and it reads as a ladder.
+- **The staggered threshold is load-bearing, in either orientation.** Runway 2 starts at
+  z = −145, fifteen units north of runway 1's end, so the service stream's eastward crossing
+  to reach it passes over grass rather than over runway 1's pavement. `verify:routes`
+  asserts exactly that clearance — pull runway 2's northern end back level with runway 1's
+  and the assertion is what tells you why you cannot.
+- **The hero stand sits between the apron and the taxiway, so gate departures cannot taxi
+  straight at Alpha.** That is the site plan's arrangement and it is correct; the consequence
+  is that every gate route runs NORTH out of the apron first, onto a clear lane between the
+  apron's envelope and the landside row's, and crosses to Alpha there. The service stream has
+  the mirror problem (the fuel farm sits directly east of the service pad) and uses its own
+  lane to the south. Both lanes are named constants in `departureLayout.ts`, and
+  `assertGroundRouteClear()` is what catches it if a zone moves into one.
+- **A derived hold short must be abeam its threshold, or `roundedPath` renders a wobble.**
+  Runway 1's authored hold short sits 2 units east of its threshold for historical reasons.
+  Reproducing that offset on runway 2 gave a 2-unit jog between two nearby x values, which
+  the fillet logic turns into a visible S-bend on the taxiway. Derived runways put the hold
+  short directly abeam, and the service route's turn column then IS the hold short.
+- **Route markers are sampled, so the sample count is a correctness parameter.** The
+  delivery path is ~900 units long; at the departure route's 600 samples the rotate mark
+  landed a fraction PAST the true wheels-up point, which put the "still on the ground" phase
+  a few centimetres in the air. `getDeliveryRoute` samples at 2400. Sampling happens once
+  per route and is cached, so precision here is nearly free — and a mis-sampled marker is
+  silent, because the aircraft still flies a plausible-looking path.
+- **`WORKS_AREA` was a zero-width rectangle for two phases and nothing said so.** It clamped
+  its x range to the departure board's and gate apron's CLEARANCE envelopes, which are 4
+  units apart, and then inset 2 from each side — leaving `minX === maxX === −74`. The
+  consequences were entirely silent: the hardstanding entry in `PAVED_STRIPS` covered no
+  ground, so the tree band could plant through the parked plant, and `PARKED_TRUCKS` (which
+  offsets ±5.5 from that centre) stood outside its own compound. It derives from FOOTPRINTS
+  now, with a dev assert that `maxX > minX`. **When one derived envelope is clamped between
+  two others, check the arithmetic against their actual spacing rather than trusting that
+  the expression looks reasonable.**
+- **A store invariant stated in a comment is not enforced.** `store/types.ts` said "a project
+  at readiness 'hold' can never be added — grantClearance refuses it", and `grantClearance`
+  did no such thing; only `ClearanceBanner` hiding its button kept it true. Physics was safe
+  because `canDepart` independently returns false for a hold, but any other caller — a story
+  action, a driver, a future panel — could have cleared a grounded project past its own hold
+  reason. The guard is in the slice now. **The store owns its invariants, not the DOM.**
+- **The right panel renders only the ACTIVE tab, which makes a missing hook look like a
+  passing check.** `[data-takeoff]` lives on the Overview tab. A driver that navigates
+  through the breakdown and then reads `el.hasAttribute('disabled')` gets `null` for "the
+  element is not there" — which is not "the button is enabled" and is not "the button is
+  disabled" either. Click `[data-panel-tab="overview"]` first. `ClearanceBanner` has the
+  same shape of trap for a different reason: it is scoped to the Optimization and
+  TakeoffDestination modes, so it is genuinely absent anywhere else and must be looked for
+  where it lives.
+- **A geometry claim should be checked in node, not in a browser.** `npm run verify:routes`
+  imports the real layout and route modules under node's native type stripping (via
+  `scripts/verify/_resolve-hook.mjs`, which resolves the `@/` alias and stubs `@/store` —
+  the only thing the layout modules take from it is the `SceneStep` enum) and asserts marker
+  ordering, ground contact, centreline adherence and touchdown placement in milliseconds.
+  Two notes: node's strip-only mode REJECTS TypeScript `enum`s, so the stub uses a frozen
+  object; and `tsconfig.json` excludes `scripts/verify` because those files import with
+  explicit `.ts` extensions, which the app's `bundler` resolution rejects.
+
+- **The headless settle probe is now `[data-transitioning]` on the root shell.**
+  `[data-step-index="0"]` died with `OpsToolbar`. Wait for the attribute to APPEAR (the
+  opening cinematic starting) and then to disappear; a check run immediately after `goto`
+  passes spuriously, in the window before the transition begins. The rest of the
+  browser-verification advice below still applies verbatim — `deviceScaleFactor: 1`,
+  multi-minute timeouts, `el.click()` inside `page.evaluate`, and `data-*` hooks rather
+  than text search. The current hooks are `data-portfolio-filter`, `data-rail-item`,
+  `data-panel-tab`, `data-timeline-flight`, `data-project-panel` (also
+  `data-board-project-panel`), `data-camera`, `data-takeoff`, `data-play-story`,
+  `data-story-beat` / `data-story-skip` / `data-story-exit` / `data-story-shield`,
+  `data-assign-employee` / `data-assign-confirm`, and — added in Phase 29 —
+  `data-departure-state` (the selected aircraft's discrete delivery-run state, on the root
+  shell), `data-flight-status` / `data-progress-pct` (on the right panel),
+  `data-delivery-banner` / `data-confirm-delivery`, `data-tower-stat` /
+  `data-tower-stat-value`, and `data-unstaffed-project`.
+  **`data-departure-state` is the hook that makes an arrival checkable at all.** Departure
+  PROGRESS is a per-frame scalar and deliberately never enters the store, so before it a
+  driver could only guess a number of seconds and hope; the discrete instance states are
+  already store values written only on change, so mirroring them onto the DOM costs nothing
+  and turns "did it reach the client?" into something a script can wait for.
+- **A zone envelope that a taxi route clears by a fraction of a unit is a trap primed to
+  fire.** The service pad's departure route swung west to x = 113.7 while `heroStand`'s
+  envelope ended at x = 114 — three tenths of a unit, declared nowhere. Moving the FUEL
+  FARM (a zone the route never goes near) changed `CONTENT_BOUNDS`, which moved
+  `SITE_CENTRE`, which moved the destination, which re-shaped the route's fillets and
+  pushed that excursion 0.4 units west — and `assertGroundRouteClear()` failed naming
+  `heroStand`, a zone nobody had touched. **Read the assert's zone name as "where the route
+  ends up", not "what you just edited".** When it fires after an unrelated move, print the
+  crossing point (`collectRouteOffenders` is four lines from being able to log it) rather
+  than bisecting edits; the coordinate says immediately which end of which zone is tight.
+  `heroStand` now sits at x = 72 with 3.7 units of margin.
+- **A soft-deleted employee stays on every project crew unless the JOIN filters for it.**
+  `ProjectEmployee` rows survive a soft delete on purpose — history is never destroyed —
+  so `where: { unassignedAt: null }` alone kept departed people staffing projects forever.
+  That is not a display bug: team size, their skills and their experience all feed
+  `deriveReadiness`, `deriveVelocity` and `deriveSkillGap`, so a project could read fully
+  crewed and flyable with nobody actually on it. Filtering it (`employee: { deletedAt:
+  null }`) moved one project from `review` with one member to `hold` with none — the empty
+  team grounding rule finally firing on a project that had always deserved it. The symptom
+  that exposed it was the right panel showing "Team 4" beside "Crew · 1", because the tab
+  count used `teamEmployeeIds.length` while the list resolved ids against `employees`.
+  **Any future read that joins through a soft-deletable entity needs the same filter.**
+- **The establishing shot's distance is set by the site's WIDTH, and pulling the camera in
+  does not fill the frame — it crops.** The content is 335 units across and 168 deep; at
+  fov 46 on a 16:9.5 viewport, fitting the width needs 234 units of standoff and fitting
+  the depth needs 127, so width binds at every elevation. Coming in from 290 to 232 duly
+  cropped the terminal off the left edge. Fill comes from ELEVATION instead, because depth
+  projects to screen height by `sin(elevation)`: 31° → 40° took the built strip from 33% of
+  the frame to 45% at the same standoff. Also note the look-at's sign — aiming NEARER
+  (larger z) pushes distant geometry UP the frame; raising the look-at's Y does the
+  opposite and fills the top third with sky.
+- **Verify a camera framing by PROJECTION before spending a screenshot cycle on it.** At
+  one frame per second a settle costs two minutes, so eyeballing a pose is several hours of
+  guesses. Build a throwaway script that constructs a `PerspectiveCamera` with the candidate
+  pose and calls `.project()` on each zone centre — it reports in seconds which components
+  fall outside the chrome-free area and what the vertical fill is, across a dozen candidates
+  at once. The screenshot then confirms one answer instead of searching for it.
+- **A verification hook must live on the element whose content it describes.**
+  `StoryCaption` put `data-story-beat` on the wrapper and the caption text inside an
+  `<AnimatePresence mode="wait">`. The wrapper re-renders at the new beat index
+  immediately, while the outgoing caption stays mounted through its exit animation — so
+  for the length of that exit the hook named beat N while the DOM still showed beat N−1's
+  text, and the driver faithfully recorded the wrong caption for the beat. Since the beat
+  SEQUENCE is the correctness claim for story mode, that made the whole check untrustworthy.
+  Hooks go on the animated child. The same applies to any `AnimatePresence`-wrapped content
+  a driver reads.
+- **A story beat with no camera move is nearly invisible to a polling driver.** `goToStep`
+  early-returns when the step is unchanged, so two consecutive beats on the same mode (the
+  hold script's `crew` then `grounded`, both `Optimization`) produce no transition to wait
+  on — `StoryDirector`'s synchronous fallback starts the dwell immediately. Under
+  `?storyDwell=0.1` that beat lasts ~700 ms, which fell between a driver polling at 1200 ms,
+  and the run recorded `intro,breakdown,crew` for a script the beat dots plainly showed as
+  four long. Compressing dwells and polling slowly are the same mistake twice: size the poll
+  interval against the SHORTEST scaled dwell, not against the transition time.
+- **Editing any file while a headless driver is mid-run restarts what it is measuring.**
+  Fast Refresh remounts the tree, the opening cinematic replays, and a settle that was
+  nearly done goes back to zero — at ~1 fps that is two minutes lost per edit, and a story
+  run in progress is simply invalidated. Batch edits and apply them between runs. Editing
+  `airportLayout.ts` is the worst case, since almost everything imports it.
+- **`next dev` writes its errors to the terminal that launched it.** If a dev server is
+  already running when you start work, its output is unreachable — a 500 shows you the
+  overlay HTML and nothing else. `curl -s localhost:3000/ | grep -oE "Error: [^<\"]{0,200}"`
+  extracts the message from the error page, which is enough to tell a layout-invariant
+  throw from a syntax error; for anything needing server-side `console.log`, kill it and
+  relaunch with `npm run dev > some.log 2>&1` so stdout is yours.
+- **`sed`/`cp` surgery on a nested object literal drops the opening line silently.**
+  Rewriting `heroStand`'s comment block with an Edit whose `old_string` began below the
+  `heroStand: { id: 'heroStand',` opener deleted those two lines, leaving a syntactically
+  invalid file whose reported error was 45 lines further down (`'const' declarations must
+  be initialized` at `servicePad`). tsc and the parser both blame the point where the
+  structure finally breaks, not where it broke. When editing inside `AIRPORT_ZONES`, keep
+  the zone's opening line inside the matched text.
 
 - **`useFittedModel` scales UNIFORMLY by `Math.min` over the bay axes you supply, so every
   extra axis can only SHRINK the model.** A bay naming all three axes is not "more
@@ -863,7 +1373,7 @@ what bloom now has something to bloom.
 - Three.js's `GLTFExporter` (`three/examples/jsm/exporters/GLTFExporter.js`) works fine headlessly in plain Node (no DOM/WebGL needed — it only serializes an `Object3D` graph), but it calls browser-only `FileReader` internally (`new FileReader(); reader.readAsArrayBuffer(blob); reader.onloadend = ...`) to turn its internal `Blob` back into an `ArrayBuffer`/base64 string — Node has no global `FileReader`. `scripts/generate-glb-assets.mjs` polyfills a minimal one backed by Node's native `Blob.arrayBuffer()`. Two traps when writing that polyfill: (1) it must fire `onloadend`, not `onload` — `GLTFExporter` only ever sets `reader.onloadend`, so an `onload`-only polyfill silently never resolves (the exporter's callback just never fires, no error); (2) `exporter.parse(...)` doesn't return a Promise in the version bundled here — wrap it in `new Promise((resolve, reject) => exporter.parse(scene, resolve, reject, opts))` and `await` that, with a real dependency chain reaching top-level `await`, or the Node process exits before the polyfill's async `Blob.arrayBuffer()` resolves (an un-awaited `.then()` chain does not keep bare-script Node alive on its own).
 - `@gltf-transform/cli`'s output *format* (single binary `.glb` vs. JSON `.gltf` + sidecar `.bin`) is inferred entirely from the output path's file extension, not from any `meshopt`/`draco` subcommand flag — `gltf-transform meshopt in.glb out.compressed` (no `.glb` suffix) silently writes `out.compressed` as a JSON glTF plus a same-named `.bin` file instead of one binary glb. Always give the output path an explicit `.glb` extension (`scripts/compress-glb-assets.mjs` uses `file.replace(/\.glb$/, '.compressed.glb')` for exactly this reason) and delete any stray `.bin` sidecar if you hit this.
 - drei's `<Html>` scales its DOM child by camera distance when given `distanceFactor`, which visibly **softens/blurs text** on far anchors. For label/callout chrome that must stay legible, omit `distanceFactor` entirely so the card renders at a constant screen size, and use `zIndexRange` to sort focused anchors above the rest (`AircraftInstances.tsx` does both). Also note that 3D objects are often small, awkward hover targets — make the anchored DOM card itself the hover/click target rather than relying on a pointer hit against the mesh.
-- React's `react-hooks/set-state-in-effect` rule (React Compiler prep, on by default via `eslint-config-next`) rejects the common `useEffect(() => setState(new Date()), [])` clock/mount pattern as a cascading render. Use `useSyncExternalStore` instead for any external mutating source (wall-clock time, media queries, browser APIs) — see `components/hud/TopBar.tsx`. Two traps: `getSnapshot` **must** return a value that is stable within a render (floor `Date.now()` to whole seconds; returning raw `Date.now()` loops forever), and supply a `getServerSnapshot` returning `null`/a placeholder so SSR doesn't emit server-time markup that mismatches the client's first paint.
+- React's `react-hooks/set-state-in-effect` rule (React Compiler prep, on by default via `eslint-config-next`) rejects the common `useEffect(() => setState(new Date()), [])` clock/mount pattern as a cascading render. Use `useSyncExternalStore` instead for any external mutating source (wall-clock time, media queries, browser APIs) — see `components/hud/CameraCluster.tsx`'s airport clock. Two traps: `getSnapshot` **must** return a value that is stable within a render (floor `Date.now()` to whole seconds; returning raw `Date.now()` loops forever), and supply a `getServerSnapshot` returning `null`/a placeholder so SSR doesn't emit server-time markup that mismatches the client's first paint.
 - **A browser-only visibility gate cannot be written with `typeof window`, in EITHER polarity.**
   `app/(experience)/page.tsx` is a Server Component that renders `ExperienceRoot`, so every
   HUD component's first render happens on the server — only `SceneCanvas` is `ssr:false`.
@@ -1065,10 +1575,12 @@ what bloom now has something to bloom.
   which `goToStep` sets synchronously — only the tween is slow. So a headless driver should
   wait for the opening cinematic ONCE (it is unavoidable: step buttons are `disabled` while
   it runs, and a click on a disabled button is silently dropped — which looks exactly like a
-  broken driver), then navigate through affordances that are never disabled:
-  `FlightDetailsPanel`'s "Aircraft breakdown"/"Refuel & upgrade", the detail card's
-  "Plan replacement", the toolbar's legend/anchors/hangar toggles, `ClearanceBanner`'s
-  "Review in tower", and step 6's `[data-board-project-panel]` / `[data-takeoff]`.
+  broken driver), then navigate through affordances that are never disabled: the nav rail
+  (`[data-rail-item]`), the timeline (`[data-timeline-flight]`), the right panel's tabs
+  (`[data-panel-tab]`) and its actions (`[data-open-breakdown]`, `[data-open-optimize]`,
+  `[data-takeoff]`), `ClearanceBanner`'s "Review in tower", and step 6's
+  `[data-board-project-panel]`. (The old list named `FlightDetailsPanel`, the detail card's
+  "Plan replacement" and the toolbar's legend/anchors toggles — all deleted in Phase 28.)
   Screenshot on a fixed delay after each. Also prefer dispatching clicks
   with `el.click()` inside `page.evaluate` over `locator.click()`, whose actionability and
   "waiting for scheduled navigations" auto-waits hang on this canvas app.
@@ -1095,7 +1607,7 @@ what bloom now has something to bloom.
   opening cinematic starts. Wait for `[data-step-index="0"]` to become disabled FIRST, then
   wait for it to re-enable.
 - When browser-verifying this scene headlessly, keep Playwright's `deviceScaleFactor` at **1**. At 1.5 the software (SwiftShader) renderer has to fill 2400x1500 of a shadow-mapped, IBL-lit scene per frame, frame times blow past GSAP's `lagSmoothing` threshold (500ms), and GSAP then advances the camera timeline by only ~33ms of tween time per real frame. A 2.4s transition can take minutes of wall clock to finish, `isTransitioning` stays true the whole time, and every step button in `OpsToolbar` renders `disabled` — which looks exactly like a broken/never-wired toolbar. It is a verification-environment artifact, not an app bug: at `deviceScaleFactor: 1` the same page settles in a couple of seconds. Confirm by polling the buttons' `disabled` attribute before concluding the nav is broken.
-- The HUD contains only controls that actually do something, by explicit user preference. `components/hud/TopBar.tsx` still exists but is **intentionally not mounted** — it is a faithful reproduction of the reference dashboard's top bar whose search/notifications/messages/help/settings/Invite/avatar controls have no behaviour behind them — and `OpsToolbar`'s "Auto" dropdown chip was removed for the same reason. Don't mount `TopBar`, restore that chip, or add placeholder affordances for compositional balance; if a control has no handler and no feature behind it, leave it out.
+- The HUD contains only controls that actually do something, by explicit user preference. `components/hud/TopBar.tsx` was the reference dashboard's top bar, faithfully reproduced, whose search/notifications/messages/help/settings/Invite/avatar controls had no behaviour behind them; it and `OpsToolbar`'s "Auto" dropdown chip are **deleted** (Phase 18/28) rather than merely unmounted. Don't recreate them or add placeholder affordances for compositional balance; if a control has no handler and no feature behind it, leave it out.
 - Two R3F components that must stay in lockstep during a continuous per-frame sequence spanning a whole step (e.g. step 9's `CameraDirector` chase and `ExplodedAircraft`'s flight path, both driven by the same `lib/three/departureLayout.ts` progress math) can each independently capture their own `state.clock.elapsedTime` into a local "start" ref on the first `useFrame` tick after `isTransitioning` flips false, instead of writing a shared start-time into Zustand — R3F runs every mounted component's `useFrame` callback off the same clock within one requestAnimationFrame tick, so both refs land on the identical elapsedTime and stay perfectly in sync without a per-frame store write (ARCHITECTURE.md Section B's "continuous scalars stay local" rule extends to this cross-component case too).
 
 - **drei `<Instances>` needs `frustumCulled={false}` — for correctness, not performance.**
@@ -1312,7 +1824,7 @@ what bloom now has something to bloom.
   is what puts the whole airport under a climbing aircraft — the shot the step exists for.
 - **The destination in step 9 lies outside `SITE_BOUNDS`** — 120–200 units beyond the west
   threshold, well past the ground plane — so anything placed there stands on nothing.
-  `DestinationBeacon`'s skyline read as blocks hanging in the sky until it got its own ground
+  the portfolio destinations' skylines read as blocks hanging in the sky until they got their own ground
   disc. Do not fix this class of problem by growing the main ground plane: that drags the
   establishing shot's framing west for scenery only one step ever sees.
 - **three.js cannot GPU-instance a `SkinnedMesh`** — instancing supplies one matrix per
