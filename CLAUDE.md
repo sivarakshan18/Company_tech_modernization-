@@ -27,6 +27,7 @@ AERIS/
 │   │   │                            #   StadiumLights, RoofTrim, Trees,
 │   │   │                            #   AircraftInstances, ExplodedAircraft,
 │   │   │                            #   ClientAirport (the delivery destination),
+│   │   │                            #   ClientReception (the client's building, SW corner),
 │   │   │                            #   CompanyStatsBoard, PortfolioDestinations
 │   │   ├── experience/              # 'use client' root + ssr:false Canvas wrapper: ExperienceRoot, SceneCanvas,
 │   │   │                            #   CameraDirector, PanControls, ExposureSync, ShadowFocus
@@ -850,6 +851,86 @@ Gotchas — those are the sections that change behaviour. This list is a shipped
       335 x 168 to 277 x 278 — a search costing milliseconds against a screenshot costing two
       minutes a candidate.
 
+30. **The client reception building** ✅ — the last genuinely empty ground inside the site
+    given a building, on the user's direction, with an illuminated sign, a lobby alcove and
+    the two roads that put it on the network.
+    - **`client-reception.glb`** — "Low-poly Building" by grox777, CC Attribution, 818
+      triangles, one opaque material, no animation clips. Fitted to a 30-unit frontage
+      (`CLIENT_RECEPTION_BAY`, ONE axis) giving 30 x 18.9 x 14.6 against the terminal's
+      44 x 20.2 x 26.3 — substantial, still clearly secondary.
+    - **`CLIENT_RECEPTION` is an Envelope and constants, NOT a Zone**, the `WORKS_AREA` /
+      `AERODROME_AREA` / `CLIENT_AIRPORT` precedent. A `ZoneId` feeds `CONTENT_BOUNDS`, which
+      sets `SITE_CENTRE` and therefore re-aims `OVERVIEW_POSE` — and it would auto-generate an
+      apron slab, a taxiway link strip, four light masts and a point light around a building
+      that wants none of them.
+    - **It stands at the END OF THE GROUND — just past the western edge of everything built —
+      and its z is chosen by the ROAD, not by the building.** The doors open onto one straight
+      leg that goes DIRECTLY to runway 1: unbroken, with no stop at the operations compound and
+      no detour through the fuel centre. It passes SOUTH of the upgrade hangar and the fuel
+      tanks, along the southern strip of the compound's shared hardstanding, and is still abeam
+      the runway when it gets there. The alternatives are not: the clear lane between the apron's
+      ring and the compound sits barely 20 units behind the group of flights, and past z = 130
+      runway 1 has ended, leaving three units between the compound's yard and the threshold —
+      too little for a road. `centreZ` is therefore derived as the southernmost of the two
+      compound zones' clearance rings plus a stated margin, and `centreX` off
+      `CONTENT_BOUNDS.minX`. Two dev asserts guard it: the line must stay abeam runway 1, and the
+      building must stay well behind the group of flights (81 units of open ground today, which
+      `verify:reception` also asserts). Because the building sits exactly abeam the runway, the
+      bearing to it is due east EXACTLY — the grid snap is not an approximation of the direction,
+      it IS the direction.
+    - **The ground was extended west to receive it.** `GREEN_BELT_BOUNDS` gained a
+      `GREEN_BELT_WEST_SKIRT` of 30 units — asymmetric on purpose, because nothing stands off any
+      other edge and widening all four would move the four corner floodlights outward for no
+      reason. Without it the belt's own rim ran past the building's front door, and the
+      establishing shot read as the site simply ending there.
+    - **Two roads, each a single straight axial run, meeting at a ROUNDABOUT.**
+      `RECEPTION_ROUTES.toRunway` runs east on the building's own door axis to runway 1's western
+      pavement edge, crossing Taxiway Alpha on the way; `fromApron` runs south on the gate
+      apron's OWN centreline and meets it at right angles. The apron link branches off the road
+      rather than starting at the doors, because the reception stands past the apron's column and
+      a link from its doors would have to turn a corner. Several earlier routings were rejected in
+      turn — stopping at the compound and relying on the pre-existing chain, terminating at
+      Taxiway Alpha, and calling at the fuel centre en route — so a dogleg, a detour or a hand-off
+      is the signal that the BUILDING is on the wrong line, not that a road needs another
+      waypoint.
+    - **The junction is a roundabout with a GATE GUARD on it.** `RECEPTION_ROUTES.junction` is
+      derived from the crossing itself so the island cannot drift off it, and
+      `JunctionGateGuard` stands a retired airframe on a plinth in the middle. A crossroads drawn
+      as two overlapping strips reads as a fault in the paving; an island with something standing
+      on it reads as a junction somebody designed. That aircraft is the ONE hull in the scene
+      that is scenery rather than a project, and it is marked as such: no `TYPE_LIVERY` paint, no
+      gate numeral, no label, no pointer handler, no place in the fleet's instanced block —
+      painting it client-blue would make the apron's classification language lie about a thing
+      with no project behind it, so it wears the bare metal `TYPE_LIVERY` already gives an
+      unclassified project. Its nose is at +X, straight down the road to the runway, so no yaw is
+      applied; the nose-up pitch is an explicit Euler, never `lookAt`. The junction has its own
+      `PAVED_STRIPS` entry — 11 units of paving in open grass, and without it the seeder scatters
+      tufts up the plinth.
+    - **The reception stands on hardstanding of its own.** It used to sit on bare belt grass
+      with a 3-unit road and a circle drawn across it, which read as something dropped on a
+      field beside the compound's proper slab. `Airfield.tsx` now paves
+      `CLIENT_RECEPTION.footprint` exactly as it paves `AERODROME_AREA`, from the same envelope
+      the grass seeder is already excluded from — so the paving and the exclusion cannot
+      disagree about where the ground ends.
+    - **The alcove is built, not revealed.** An 818-triangle shell has no hole in it and no
+      door mesh, so the entrance is a flush unlit panel with proud jambs and a lintel, a lit
+      accent header, a threshold glow and four STATIC figures standing in the opening. See the
+      Gotchas for why it is neither a recess behind the wall nor a porch in front of it.
+    - **A plaque beside the door** carries the client side of the portfolio, drawn by the
+      existing `buildCompanyStatsFace` from a new `clientReceptionLines()` in
+      `lib/hud/companyStats.ts` — the single owner of those counts, so the building, the stats
+      board and the tower cannot disagree.
+    - **`zonePointLights` is wired for the first time.** It was declared in
+      `lib/three/quality.ts` and read NOWHERE in the repo (as are `floodlightSpots` and
+      `airfieldLightRadius` still). The alcove's two point lights gate on it, so they drop on
+      the `low` tier.
+    - **New pipeline flag**: `normalize-model.mjs --strip-unlit`.
+    - **New verification**: `scripts/verify/reception.ts` — grid squareness, the door bearing,
+      the gap to the group of flights, the building standing outside the built site with real
+      belt beyond it, every leg clearing the building and every zone envelope, the two east legs
+      stopping at the compound's edges rather than running through it, the chain connecting end
+      to end, and every leg being axial rather than diagonal.
+
 15. **Colour & Legibility** ✅ — the `IDENTITY` colour family alongside `PALETTE` (per-project
     liveries, crew clothing, bay signage, roof trim), the green belt, stadium floodlights, and
     a day rig rebalanced by cutting fill rather than raising exposure. See Day/night colour
@@ -1014,6 +1095,10 @@ what bloom now has something to bloom.
   (nested groups, invisible objects, an InstancedMesh whose matrices were written after a
   cached box, degenerate inputs) and camera framing (every kind inside the frame, the
   distance ladder monotonic, the aspect rule, and agreement with the authored keyframes).
+- `npm run verify:reception` — the client reception's siting and its two roads, in plain node:
+  grid squareness, the door bearing, the gap to the group of flights, both roads clearing the
+  building and every zone envelope, the two east legs stopping at the operations compound's edges
+  rather than running through it, the chain connecting end to end, and every leg being axial.
 - `npm run verify:routes` — departure/delivery route geometry, in plain node (no browser).
   Marker ordering, ground contact, centreline adherence, touchdown on the client strip and
   runway separation. Milliseconds, where a screenshot of the same claim costs minutes.
@@ -1023,6 +1108,8 @@ what bloom now has something to bloom.
   progress agreement, readiness behaviour, the full delivery run, and the eight required
   screenshots (written to `verification-shots/`).
 - `npx tsc --noEmit` — standalone typecheck
+- `node scripts/normalize-model.mjs --strip-unlit` — drops `KHR_materials_unlit` from a
+  downloaded asset so it becomes a normal PBR material (see Gotchas).
 - `npm run models:generate` / `models:fetch` / `models:normalize` / `models:person` /
   `models:floodlight` — asset pipeline (generate + Meshopt; fetch a Sketchfab model; normalize
   the airliner, the character, the stadium light)
@@ -1055,6 +1142,93 @@ what bloom now has something to bloom.
 
 ## Gotchas
 
+- **Light fixtures read as scattered unless every run shares one cadence.** The perimeter road
+  and Taxiway Alpha were lit at 34 and 46 units with setbacks of 2.2 and 4, and the road's masts
+  alternated sides by index — a deliberate zig-zag, on the reasoning that it reads as a road
+  rather than a fence. It does not; it reads as untidy, which is the check-in-queue lesson again
+  (offsetting every lane the SAME way is what looks laid out). `AirfieldLighting` now shares one
+  `ROAD_MAST_SPACING`, one `MAST_SETBACK` and one `ZONE_MAST_INSET`, places every run single-
+  sided, ROUNDS the mast count rather than flooring it (flooring always lands the realised step
+  above the nominal, and by a different amount on every run), and runs a merge pass that drops
+  any mast within `MAST_MERGE_RADIUS` of one already placed — road runs, taxiway columns, zone
+  corners and runway approaches are each even on their own but overlap each other. Note the
+  merge makes the count data-dependent, so the capacity had to move into each `<Instances>`
+  key; without that, a fleet change would overrun drei's buffers and freeze the masts.
+  **Adding lighting ALONG the roads themselves was asked for and then withdrawn** — street lamps
+  first, then ground lights — so do not reintroduce either without asking.
+- **When a building must have a straight road to somewhere, the ROAD picks the building's
+  line — not the other way round.** The reception was sited first (a corner that looked empty)
+  and its road then had nowhere straight to go: the operations compound straddles z = 105 and
+  blocks every line through it, and the three units between that compound's yard and runway 1's
+  southern end cannot hold a road. Half a dozen sitings were tried before the right one. Site a
+  landmark that needs a route by solving the route first, and read a dogleg, a detour or a
+  hand-off to existing paving as "the building is in the wrong place", never as "the road needs
+  another waypoint".
+- **A structure on bare grass reads as dropped, however well it is placed.** The reception was
+  correctly sited, correctly rotated and correctly connected, and still looked wrong beside the
+  operations compound's paved slab, because it had only a 3-unit road and a 9-unit circle drawn
+  across belt grass. Pave the same envelope that `PAVED_STRIPS` already excludes planting from —
+  reusing the one rectangle means the paving and the exclusion cannot drift apart — and note
+  that the exclusion entry alone is invisible: it stops grass growing there and draws nothing.
+- **A downloaded asset may be UNLIT, and nothing about it looks wrong until it is in the
+  scene.** `client-reception.glb` shipped `KHR_materials_unlit`, which three loads as a
+  `MeshBasicMaterial`: it ignores every light, takes no shadow, and carries no
+  `roughness`/`metalness`/`envMapIntensity` for `useThemedStructureTint` to write — so the
+  building would have looked identical at noon and midnight and sat outside the day/night
+  colour system entirely. `gltf-transform inspect` reports it under `extensionsUsed`, which is
+  worth reading on every download for exactly this. `normalize-model.mjs --strip-unlit` drops
+  the extension (and its `extensionsUsed` declaration, or a reader may still take the unlit
+  path); the base colour texture is unaffected.
+- **You cannot cut a hole in a downloaded shell, so an entrance is built in FRONT of the wall,
+  never behind it.** The obvious move — model the recess as a box set back into the facade —
+  fails twice over: the shell's own wall is opaque and simply occludes it, and the recess's
+  front face is coincident with that wall and z-fights. The working shape is a flush unlit
+  panel a hair proud of the facade (`+0.03`) reading as the dark interior, with jambs and a
+  lintel standing PROUD of it to give the opening its edge thickness. Unlit matters: a
+  standard material there picks up the key light and turns the doorway into a pale patch
+  brighter than the wall around it.
+- **`CheckInCanopy`'s roof-occlusion arithmetic applies to the FOCUS elevation too, not just
+  to step 2.** A roof at height h hides about `h / tan(elevation)` of the floor behind it. The
+  `clientReception` focus profile views the building from 22 degrees up, so a 3-unit porch
+  roof would hide 7.3 units of floor — more than any sensible porch is deep, i.e. it would
+  roof the people out of the one view that exists to look at them. Check a new profile's
+  elevation against any overhang before authoring one, and prefer figures standing AT the
+  threshold, where nothing can occlude them from any angle.
+- **The focus distance ladder catches real errors, twice in one phase.** `scripts/verify/focus.ts`
+  asserts that bigger subjects are framed further away, and it fired both times a
+  `clientReception` profile was authored by eye: first framing a 22-unit building INSIDE the
+  14-unit control tower's distance, then — after the building was enlarged — outside the
+  44-unit terminal's. Treat a ladder failure as "the profile is wrong", not "the ladder needs
+  reordering". Note also that a rotated building's `SUBJECTS` entry must use its ROTATED
+  extents: `worldBoundsOf` measures the turned box at runtime, so a subject built from the raw
+  width and depth tunes the profile against a building shaped differently from the one on
+  screen.
+- **A route's bounding box is the wrong grass exclusion for anything that turns a corner.**
+  `PAVED_STRIPS` is `Envelope[]`, and `CREW_WALK` gets away with one box only because its legs
+  are nearly axis-aligned. The reception's first, diagonal routing would have stripped the
+  grass from a 28 x 50 rectangle of open field to pave a 3-unit road across it. `pavingAlong()`
+  steps small envelopes along each leg instead. (The straight, grid-aligned routes that
+  replaced it would have been fine either way — but the helper is what makes that a choice
+  rather than luck.)
+- **A road is ALLOWED to touch the thing it connects to, and an assertion that forgets it
+  fails on correct geometry.** Two of the reception's route checks failed on their first run:
+  the apron road starts inside the gate apron's clearance ring, and the fuel road ends on the
+  compound's edge. Both are what "connects" means. `collectRouteOffenders()` already encodes
+  this by excluding a departure route's own origin zone; a new route check needs the same
+  exclusion, or it reports a fault that is actually the feature.
+- **Reusing a canvas face builder brings its HARD-CODED heading with it.**
+  `buildCompanyStatsFace` drew the literal string `'COMPANY AERODROME'`, so the client
+  reception's plaque — three real counts, correctly derived, correctly memoized — announced
+  the wrong building. It now takes a `title` parameter defaulting to the terminal board's own,
+  so the original call site is unchanged and any new one must state what it is. Nothing about
+  this is visible in a type signature, a typecheck or a lint pass; it is only visible in a
+  rendered frame, which is exactly what the SCREENSHOT convention is for.
+- **A sign small enough to be unreadable is worse than no sign.** The same plaque shipped at
+  3.4 units first and rendered as an illegible smudge against the door jamb — which reads as a
+  texture fault rather than as signage. Size a canvas-texture panel against the distance its
+  focus profile actually views it from (76 units here), and give it an opaque backing board:
+  light lettering laid straight onto a photographic concrete facade disappears into the wall,
+  which is why `TerminalSignLights` mounts its name panel on a board too.
 - **The terminal asset's name is baked in, so the building is re-named with a PANEL.**
   `terminal-building.glb` carries the word "AIRPORT" as moulded geometry plus texture — there
   are no glyph nodes to address and no way to re-letter it in place. `TerminalSignLights`
@@ -1279,6 +1453,16 @@ what bloom now has something to bloom.
   stillness — crop the scene region, count differing pixels, and expect roughly 1% between
   frames a second apart. Measure the real rate first with a `requestAnimationFrame` counter
   before concluding anything about motion.
+- **Do not run `npm run build` while `next dev` is serving — it breaks the dev server, and the
+  symptom points nowhere.** The production build rewrites `.next` under the running dev server,
+  which then answers its own chunk requests with **500 and an empty body**. The page still
+  returns 200, the HUD still renders (the rail, the filter chips, all of it), and the only
+  visible difference is that `<canvas>` is never created and every project count reads 0 — which
+  looks exactly like a data-layer failure or a WebGL crash, and is neither. Two further traps:
+  the failing chunk name appears only in the browser's network log, not in the page HTML, so the
+  documented `curl … | grep -oE "Error: …"` probe finds nothing; and if the dev server was
+  started outside this session its stderr is unreachable. `rm -rf .next` and relaunch. This is
+  the Next.js twin of the `nest build` gotcha below — same cause, same shape.
 - **Do not run `nest build` while `nest start --watch` is running.** The build rewrites
   `dist/` under the watcher, which dies with a `requireStack` module-resolution error against
   `dist/main.js`. The port then goes quiet and every request fails with a connection error
