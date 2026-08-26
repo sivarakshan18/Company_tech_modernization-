@@ -1,41 +1,56 @@
 ---
 name: verify-repo
-description: Run the full cross-project verification pass for this monorepo (company-airport, company-airport-api, company-airport-ai) — ensures the local Postgres container is up, then builds/lints/tests each project that has runnable checks. Use after making changes to any of the three projects, or when asked to verify the repo / check everything still works.
+description: Run the full verification pass for this repo (company-airport) — typecheck, lint and build the app, then the node-level data and geometry suites. Use after making changes, or when asked to verify the repo / check everything still works.
 ---
 
-Run these checks in order, from the `AERIS/` root. Report per-project pass/fail; don't stop early on one project's failure — run all three, then summarize.
+Run these from `AERIS/company-airport`. **Nothing else needs to be running** — the app is
+frontend-only: no Docker, no PostgreSQL, no API server, no Python service.
 
-## 1. company-airport-api (backend)
-
-```
-cd company-airport-api
-docker compose ps --status running --format '{{.Name}}' | grep -q postgres || docker compose up -d
-npm run build
-npm run lint
-npm test
-```
-
-If `docker compose up -d` was just run, wait a couple seconds before the build/test steps so Postgres finishes accepting connections.
-
-## 2. company-airport (frontend)
+## 1. Compile
 
 ```
-cd company-airport
 npx tsc --noEmit
 npm run lint
 npm run build
 ```
 
-## 3. company-airport-ai (AI service)
+If `tsc` reports missing modules under `.next/dev/types` or a missing `LayoutProps`, the
+generated route types are stale: stop any dev server, `rm -rf .next`, and run `npm run build`
+once before `tsc`.
+
+## 2. The node suites
+
+Fast (milliseconds to seconds), and they cover the claims a build cannot:
 
 ```
-cd company-airport-ai
-./.venv/bin/python -m ruff check .
-./.venv/bin/python -m pytest -q
+npm run verify:dataset     # the workbook -> the same answers the retired database gave
+npm run verify:routes      # departure/delivery/taxi geometry
+npm run verify:focus       # click-to-focus bounds and camera framing
+npm run verify:reception    # the client reception's siting and its roads
+npm run verify:lifecycle   # 2,880 cases: the lifecycle stage function is total
 ```
 
-If `.venv` is missing or broken, recreate it with `python3 -m venv --system-site-packages --without-pip .venv` (see the root CLAUDE.md gotcha on why `--without-pip` is required here), then `./.venv/bin/python -m pip install -r requirements-dev.txt`.
+`verify:dataset` has a comparison half that needs the retired NestJS API on :3001. Those
+directories are gone from the working tree, so it skips that half with a message and the rest
+still runs. To re-run it: `git checkout HEAD -- company-airport-api`, `docker compose up -d`,
+`npm run start` from there.
+
+## 3. The browser pass
+
+Proves what the above cannot: that an aircraft actually reaches the client's airport.
+
+```
+npm run dev                              # in another shell
+npx playwright install chromium          # once
+npm run verify:e2e                       # uploads the template workbook, then drives the app
+node scripts/verify/_import_drive.mjs    # first-run import + durability + no backend calls
+```
+
+Both are slow — this machine renders at roughly one frame per second headless, so a single
+camera transition can take two minutes. `verify:e2e` writes screenshots to
+`verification-shots/`.
 
 ## Reporting
 
-Summarize as a short pass/fail list per project, not a wall of raw command output. Only paste raw output for a command that failed, trimmed to the relevant error.
+Summarize as a short pass/fail list, not a wall of raw output. Only paste raw output for a
+command that failed, trimmed to the relevant error.

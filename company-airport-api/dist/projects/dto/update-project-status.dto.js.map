@@ -1,1 +1,0 @@
-{"version":3,"file":"update-project-status.dto.js","sourceRoot":"","sources":["../../../src/projects/dto/update-project-status.dto.ts"],"names":[],"mappings":";;;AAYA,oDAKC;AAjBD,wDAA6D;AAEhD,QAAA,qBAAqB,GAAG,MAAM,CAAC,MAAM,CAChD,qBAAa,CACK,CAAC;AAQrB,SAAgB,oBAAoB,CAAC,KAAc;IACjD,OAAO,CACL,OAAO,KAAK,KAAK,QAAQ;QACxB,6BAAkC,CAAC,QAAQ,CAAC,KAAK,CAAC,CACpD,CAAC;AACJ,CAAC"}

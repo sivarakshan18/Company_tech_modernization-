@@ -12,15 +12,16 @@ instead of conventional dashboards. Users navigate one seamless 3D scene (an air
 through 10 camera modes; every visual is *derived* from real project/employee/technology
 data, never hand-authored per business meaning.
 
+**It is frontend-only.** The data arrives as an uploaded Excel workbook or a set of CSVs, is
+parsed and validated in the browser, and is held in memory with IndexedDB keeping it across
+reloads. There is no database and no server — `next dev` (or a static build) and a file are
+the whole system.
+
 ## Repository structure
 
-Three independent sibling projects under `AERIS/` — no shared package manager or workspace
-tooling. Each has its own dependencies and must be entered (`cd`) separately.
-
-- `company-airport` — Next.js 16 (App Router) + React 19 + TS + Tailwind v4. React Three
-  Fiber / three.js / drei for the scene, GSAP for camera tweening, Zustand for state.
-- `company-airport-api` — NestJS + Prisma 7 + PostgreSQL.
-- `company-airport-ai` — Python FastAPI microservice for deterministic velocity/recommendation scoring.
+One application under `AERIS/`: `company-airport` — Next.js 16 (App Router) + React 19 + TS
++ Tailwind v4. React Three Fiber / three.js / drei for the scene, GSAP for camera tweening,
+Zustand for state, SheetJS for reading workbooks.
 
 ```
 company-airport/
@@ -31,39 +32,43 @@ company-airport/
                             QueueBarriers, AircraftInstances, ExplodedAircraft, CreateGate,
                             PortfolioFleet, PortfolioDestinations, ClientAirport,
                             ClientReception, CompanyStatsBoard,
-                            DeliveryDestination, ServiceVehicles, ConstructionTrucks, Vegetation,
-                            PerimeterFence, StadiumLights, RoofTrim, Clouds
+                            DeliveryDestination, Vegetation, PerimeterFence, StadiumLights,
+                            RoofTrim, Clouds, BuildingSign, FocusHighlight, useFocusable
   components/experience/    ExperienceRoot, SceneCanvas (ssr:false), CameraDirector,
                             PanControls, ExposureSync, ShadowFocus, StoryDirector,
                             QualityGovernor, PostProcessing
   components/hud/           TopFilterBar, NavRail, RightPanel (+ sections/*), DeliveryRecorder,
-                            ThemeDissolve,
+                            ThemeDissolve, DataPanel, ImportCard,
                             CameraCluster, StoryCaption, CheckInPanel, DashboardPanel,
                             FeatureLibraryPanel, ProjectForm, EmployeeForm, ClearanceBanner,
                             QualityControl, PerfOverlay, formStyles.ts
   components/ui/ops/        Panel, Tabs, Icon, Primitives, SceneCallout/SceneMiniCard/ScenePartLabel
   store/                    scene, selection, data, uiOverlay, instancing, quality, story slices
-  lib/three/                airportLayout.ts (THE master plan — read first), gateLayout,
+  lib/three/                airportLayout.ts (THE master plan — read first), objectBounds
+                            (worldBoundsOf), focusFraming, destinationCity, perfStats,
+                            gateLayout,
                             airfieldMarkings, airframeGeometry, bakedGeometry, instancedModel,
                             fittedModel, personModel, aircraftLayout, cameraKeyframes,
                             departureLayout, explodedAircraftLayout, portfolioLayout,
                             checkInLayout, terrainSurface, terrainTexture, departureBoardFace,
                             companyStatsFace, signFace, palette, sceneTheme, quality,
                             detectQuality, composer, damp, dragGesture
-  lib/{api,gsap,hud}/       typed API client + adapters + mutations, GSAP factories, HUD helpers
-                            (readiness, lifecycle, projectFilter, storyScript, companyStats,
-                            fullscreen)
+  lib/data/                 THE data layer. schema (workbook spec + row types), parse,
+                            validate, repository (-> the Api* wire shapes), mutate (writes),
+                            current (the live Dataset), persist (IndexedDB), session
+                            (import/restore), exports (report CSVs), workbookOut,
+                            derive/{skillGap,readiness,velocity,techRisk,aiScoring}
+  lib/{api,gsap,hud}/       client + adapters + mutations over lib/data, GSAP factories,
+                            HUD helpers (readiness, lifecycle, projectFilter, capability,
+                            flightStatus, storyScript, companyStats, fullscreen); lib/hash.ts
+                            is the deterministic placement seed
   scripts/                  generate/compress-glb-assets, normalize-model (+ aircraft/person/
                             stadium-light variants), measure-model, extract-model-region,
-                            fetch-sketchfab-model, verify/{routes,focus,lifecycle,reception}
+                            fetch-sketchfab-model, build-workbook,
+                            verify/{dataset,routes,focus,lifecycle,reception}
+  public/data/              aerodrome-data-template.xlsx — the example workbook the Data
+                            panel offers and the fixture the browser drivers upload
   public/models/, public/hdri/   assets, Meshopt-compressed (CREDITS.md for third-party)
-company-airport-api/
-  src/{employees,projects,technologies,analytics,business-capabilities}/   feature modules
-  src/ai-integration/       AiClientService + scheduled batch to FastAPI
-  src/prisma/               PrismaService
-  prisma/schema.prisma      authoritative real-domain schema
-company-airport-ai/
-  app/{routers,models,services}/   predict_velocity.py, recommendations.py, deterministic scoring
 ```
 
 ## Architecture
@@ -74,7 +79,7 @@ company-airport-ai/
 |---|---|---|
 | **React DOM (HUD)** | All text, panels, buttons, forms. `position:absolute` siblings over the `<Canvas>`, not inside WebGL. | Touch three.js objects. Reads/writes only through Zustand actions/selectors. |
 | **R3F / three.js** | The scene graph: geometry, instanced employees/aircraft, the de-instanced hero aircraft, camera, materials, lighting. `useFrame` is the only per-frame imperative mutation site. | Own business data or make network calls. |
-| **NestJS backend** | Source of truth for Employee/Project/Technology in PostgreSQL, status derivation, the one internal caller of the Python AI service. | Know anything about 3D — it serves plain JSON. |
+| **`lib/data` (the data layer)** | Source of truth for Employee/Project/Technology: parsing and validating the workbook, holding the tables, every write and its invariants, and every derivation (readiness, skill gap, velocity, tech risk, the two AI scores). | Know anything about 3D, or touch React. It is plain functions over plain objects, and `lib/api/adapters.ts` is the only thing that reads its output. |
 
 Zustand is the **only** bridge between DOM and R3F (`subscribeWithSelector` + slice pattern,
 so R3F can subscribe without forcing React re-renders). GSAP is the **only** owner of
@@ -84,10 +89,17 @@ scalars (explode amount, walk phase, departure progress) stay local to the R3F/G
 and are never written to Zustand** — only discrete, UI-relevant state (step, selection,
 exploded on/off, instance state) crosses the bridge.
 
+The data layer's boundary with the rest of the app is `lib/api/adapters.ts`, and that is
+load-bearing rather than incidental. `lib/data/repository.ts` produces the
+`ApiProject`/`ApiEmployee`/`ApiTechnology`/`ApiFeature` shapes; the adapters translate those
+into the `Flight`-named model the scene and HUD read, and nothing downstream of the adapters
+knows where the bytes came from. **Anything new that produces domain data produces those
+shapes** — the alternative is a second vocabulary reaching the scene.
+
 ### Data model
 
-**The database schema is real-domain, not airport-metaphor.**
-`company-airport-api/prisma/schema.prisma` is the single source of truth and contains no
+**The schema is real-domain, not airport-metaphor.**
+`lib/data/schema.ts` is the single source of truth and contains no
 airport/aircraft/passenger/runway/gate/fuel vocabulary. `Flight` is `Project`;
 `techSlotId`/`parkingSlotPosition`/`gate`/`aircraftType`/`assignedLaneIndex` are frontend/3D
 presentation only (deterministic placement from `id`, `PART_SLOT_BY_TECH_CATEGORY`),
@@ -95,48 +107,69 @@ computed client-side and never persisted. The frontend's `types/` keep the `Flig
 names; `lib/api/adapters.ts` reconciles the two, so `Flight`/`FlightStatus` remain correct
 vocabulary in scene/HUD code.
 
-```prisma
-enum Department { Engineering Product Design DataAi @map("Data/AI") Operations Sales Executive }
+The workbook is **ten sheets, one per entity, column names identical to the field names**.
+`SHEETS` in `lib/data/schema.ts` declares them once and both the parser and the validator
+read it, so a column cannot be required in one and forgotten by the other. A single `.xlsx`
+with a worksheet per table and a set of `.csv` files named after the tables are the same
+input. `business_capabilities` is this domain's "destination".
+
+Enum cells carry the member name (`DataAi`, `aiMl`, `ClientProject`, `NeedsUpgrade`,
+`ReadyForReuse`) because that is what `adapters.ts` relabels for display — but the validator
+also accepts the display strings (`Data/AI`, `ai-ml`, `Client Project`) and normalizes, so a
+hand-typed sheet is not a trap.
+
+Three columns are NOT in the file and must not be added: `healthScore`,
+`predictedDeliveryDate` and `modernizationScore` are DERIVED on read by
+`lib/data/derive/aiScoring.ts`, and a stored copy would go stale the moment progress moved.
+
+```
+enum Department { Engineering Product Design DataAi Operations Sales Executive }
 enum Priority { Low Medium High Critical }
 enum ProjectStatus { Planning OnTrack AtRisk Delayed Active Delivered }
-enum ProjectType { ClientProject @map("Client Project") CompanyProduct @map("Company Product") }
-enum TechCategory { frontend backend database infrastructure aiMl @map("ai-ml") devops security }
+enum ProjectType { ClientProject CompanyProduct }
+enum TechCategory { frontend backend database infrastructure aiMl devops security }
 enum TechLifecycleState { Supported Deprecated }
-enum ModernizationReadiness { Ready NeedsUpgrade @map("Needs Upgrade") }
-enum RecommendationStatus { Pending Accepted Rejected Superseded }
+enum ModernizationReadiness { Ready NeedsUpgrade }
+enum FeatureReusability { ReadyForReuse NeedsAdaptation Internal }
 
 Employee            id name email(unique) avatarUrl? department team role experienceYears
                     isAvailableForAssignment deletedAt? -> skills(EmployeeSkill 1..5),
                     projectAssignments, managedProjects, statusChangesMade
 BusinessCapability  id name slug(unique) description? -> projects   // replaces "destination city"
 Project             id code(unique) name description? projectType? status priority
-                    startDate targetDate actualDeliveryDate? predictedDeliveryDate?(AI)
-                    completionPct(0..100, STORED) healthScore(AI, STORED)
-                    businessCriticalityRating(1..5) projectManagerId? businessCapabilityId?
-                    deletedAt? -> technologies, teamEmployees, statusHistory
+                    startDate targetDate actualDeliveryDate?
+                    completionPct(0..100) businessCriticalityRating(1..5)
+                    projectManagerId? businessCapabilityId?
+                    deletedAt? createdAt(ORDERING — see below)
 ProjectStatusHistory  append-only: id projectId status note? changedAt changedById?
-Technology          id name version category logoUrl? isModern modernizationScore(AI)
+Technology          id name version category logoUrl? isModern
                     healthPct securityRating reliabilityScore lifecycleState
                     modernizationReadiness eolDate? latestVersion? deletedAt?
-                    @@unique([name, version])   // version lives ONLY here
-TechnologyRecommendation  currentTechnologyId + recommendedTechnologyId, both real FKs
+                    // name+version is the natural key; version lives ONLY here
 ProjectTechnology / ProjectEmployee   join tables (roleOnProject?, assignedAt, unassignedAt?)
 Feature / FeatureTechnology           catalog of reusable delivery knowledge
-MetricDefinition / MetricValue        time-series fact table
 ```
 
-Key invariants: `status` is a stored current value **plus** a full `ProjectStatusHistory`
-audit trail — never overwrite it without inserting a history row (a service-layer invariant;
-Prisma cannot enforce it). `predictedDeliveryDate`/`healthScore` are the two fields owned by
-the Python AI service and cached onto the row so the frontend never calls it. Any "speed"
-visualization is derived at read time, never persisted. All core entities are soft-deleted
-(`deletedAt`) so join/history/recommendation rows survive.
+**`lib/data/mutate.ts` is the only place that writes, and it carries every invariant** — the
+history trail, the delivery gates, the unique keys that span soft-deleted rows, the
+soft-delete joins. A workbook a bad write path corrupted is simply wrong from then on, so
+each rule is spelled out with the failure it prevents under Gotchas; do not restate them
+here. In summary: `Delivered` is refused below 100%, `actualDeliveryDate` is stamped once,
+a delivered project's completion is settled, and any "speed" visualization is derived at read
+time, never persisted.
 
-Three derivations live on the API so the scene, dashboard and CSV export cannot disagree:
-`technologies/tech-risk.ts`, `projects/skill-gap.ts` (required skills DERIVED from the
-project's technologies), `projects/readiness.ts` (Ready/Review/Hold), and
-`projects/velocity.ts` (schedule adherence, skill coverage, team size vs stack, relevant
-experience, status — unavailable components are dropped from the weighting, not scored zero).
+**`Project.createdAt` is load-bearing.** Stands, liveries and departure-board rows are
+allocated by fleet INDEX, and the index comes from sorting on it (id as tiebreak), so a new
+project APPENDS instead of renumbering every existing gate. A workbook that omits the column
+gets one synthesized from the row's position in the sheet, which preserves the property.
+
+Four derivations live in `lib/data/derive/` so the scene, dashboard and CSV export cannot
+disagree: `techRisk.ts`, `skillGap.ts` (required skills DERIVED from the project's
+technologies), `readiness.ts` (Ready/Review/Hold), and `velocity.ts` (schedule adherence,
+skill coverage, team size vs stack, relevant experience, status — unavailable components are
+dropped from the weighting, not scored zero). `aiScoring.ts` produces delivery health and the
+predicted delivery date the same way, at READ time, so a progress edit moves the date
+immediately.
 
 ### State machine (10 camera modes)
 
@@ -186,6 +219,7 @@ through an elevated overview via-point rather than N² bespoke paths.
 | Top bar | `TopFilterBar` | Six single-active portfolio filter chips with live counts, Tour button, four-way time-of-day switch |
 | Left rail | `NavRail` (62px) | Six camera-mode destinations, New project, Features, Reports (real CSV via `app/api/export/[name]`), Settings (scene layers + `QualityControl`), Recenter |
 | Right panel | `RightPanel` (340px) | Open **iff a project is selected** — derived from `selectedFlightId`, never stored. Tabs from `components/hud/sections/*`: Overview, Team, Technology, Timeline, Metrics |
+| Top-right, under the bar | `ImportCard` | The front door: import a workbook, replace it, or **remove the dataset**. The rail's Data popover carries import and the exports, but the rail is where you go once you know the product, and the one thing a first visitor must do is give it data. Removal confirms first (the roster's two-click pattern, not `window.confirm`) because it deletes the browser's only copy. It shares the RIGHT PANEL's column, so it stands down whenever that panel owns the space (a project selected, the tower open, a story playing) — none of which is a moment for a file picker |
 | Bottom-right | `CameraCluster` | Airport clock, zoom, fullscreen, 3D/2D |
 
 (There is no `FlightTimeline` bottom strip any more — the fleet-wide row list lives on the
@@ -193,8 +227,8 @@ physical departure board, and the per-project milestone rail is the right panel'
 tab. Comments referring to "the timeline strip" predate that removal.)
 
 `CheckInPanel` keeps its own column beside the rail (it is about people, not a project).
-`DashboardPanel` stays always-mounted for the step-7 crossfade; the right panel and timeline
-hide on `dashboardVisible`. `DashboardPanel` is four headline cards, the lifecycle bar, and a
+`DashboardPanel` stays always-mounted for the step-7 crossfade; the right panel hides on
+`dashboardVisible`. `DashboardPanel` is four headline cards, the lifecycle bar, and a
 segmented control over **Needs attention · Delivery · Team & tech** — the first two bands
 never tab away because `verify:e2e` reads their `data-tower-stat` hooks. Its tab strip is
 hand-rolled on `data-tower-tab` rather than reusing `ui/ops/Tabs.tsx` (see Gotchas).
@@ -228,10 +262,10 @@ dashboard; any pointer-down on it (or Escape) exits. Only the caption's controls
 
 - **`lib/three/airportLayout.ts` owns every world coordinate** — zones, clearance rings,
   runway/taxiway/service-road geometry, site bounds, the overview pose. Read it before
-  touching anything positional. Nothing else hard-codes a world coordinate.
-  `assertZonesDisjoint()` must keep passing. `lib/three/terrainSurface.ts` owns world Y the
-  same way, and relief is identically zero inside `CONTENT_BOUNDS + LEVEL_MARGIN`.
-- **The site plan (`layout.png`) is the authority on placement, and it is a PLAN drawing.**
+  touching anything positional; `assertZonesDisjoint()` must keep passing.
+  `lib/three/terrainSurface.ts` owns world Y the same way, and relief is identically zero
+  inside `CONTENT_BOUNDS + LEVEL_MARGIN`. (Gotchas has the rule this enforces.)
+- **The site arrangement is a PLAN drawing, and `airportLayout.ts` is its record.**
   Terminal, Tower and Departure Board adjacent in a row across the top; the gate apron below
   them on the left; the hero stand a round pad between apron and runways; company operations
   bottom-left; two runways as a vertical parallel pair down the right. Floating labels over
@@ -360,7 +394,8 @@ dashboard; any pointer-down on it (or Escape) exits. Only the caption's controls
   lightweight per-instance state, with **one `useFrame` per crowd/fleet component** — never
   per-instance hooks. Crowd figures are baked to flat instanceable geometry by
   `personModel.ts` (three.js cannot GPU-instance a `SkinnedMesh`). **Every `<Instances>` sets
-  `frustumCulled={false}` — required for correctness (see Gotchas).** Clicking resolves
+  `frustumCulled={false}` — required for CORRECTNESS, not performance; Gotchas has the bug
+  that proves it.** Clicking resolves
   `event.instanceId` → business id → one discrete Zustand action. The selected aircraft in
   steps 4/5/8/9 renders as a full non-instanced GLTF while its instanced counterpart hides.
 - **Quality tiers** (`lib/three/quality.ts`, `detectQuality.ts`, `qualitySlice`,
@@ -377,98 +412,75 @@ dashboard; any pointer-down on it (or Escape) exits. Only the caption's controls
   sends departure elapsed time negative and desyncs the chase. The render-stride gate in
   `QualityGovernor` is the replacement: it skips the DRAW while leaving every clock running.
 - **Post-processing ships on three's OWN composer** (`three/examples/jsm/postprocessing/`),
-  never `@react-three/postprocessing` (see Gotchas). `QualityGovernor` owns the ONLY
-  `useFrame(cb, 1)` in the app — R3F disables its own render above priority 0, so two
-  priority-1 subscribers would each draw the frame. `PostProcessing` publishes its composer
-  through `lib/three/composer.ts` and the governor calls it. The composer is built in an
-  effect inside `try/catch` (never `useMemo` — a throw during render unmounts the tree),
-  smoke-tested with one render plus a `gl.getError()` check against `37442`, and listens for
-  `webglcontextlost`; on any failure it is dropped and the scene renders plain.
+  never `@react-three/postprocessing` (see Gotchas for why that pairing is banned).
+  `QualityGovernor` owns the ONLY `useFrame(cb, 1)` in the app — R3F disables its own render
+  above priority 0, so two priority-1 subscribers would each draw the frame. `PostProcessing`
+  publishes its composer through `lib/three/composer.ts` and the governor calls it; it is
+  built in an effect inside `try/catch` (never `useMemo` — a throw during render unmounts the
+  tree), smoke-tested, and dropped on any failure so the scene renders plain.
 
-### Backend & AI
+### The data layer
 
-- **NestJS modules**: `EmployeesModule` (CRUD + assignments, soft delete, resurrect-on-email),
-  `ProjectsModule` (status derivation + history writes, `PATCH /projects/:id/status`,
-  `PATCH /projects/:id/progress`, `POST /projects`, `POST /projects/:id/technologies`),
-  `TechnologiesModule`, `AnalyticsModule` (`/analytics/overview`, `/analytics/trends`),
-  `BusinessCapabilitiesModule`, `/features`, `GET /export/*.csv` for Power BI, and an
-  internal-only `AiIntegrationModule` — the frontend never calls the Python service directly.
-  DTO validation is a **manual runtime check**; there is no `class-validator`/`ValidationPipe`.
-- **NestJS ↔ Python contract**: plain REST/JSON. A 30-minute `@nestjs/schedule` batch calls
-  `POST /predict/velocity` and persists `{healthScore, predictedDeliveryDate}` back onto
-  `Project` rows. The batch never writes `status`, so it is exempt from the history invariant.
-  Modernization recommendations are synchronous (deterministic rules, not a slow model); only
-  move to a queue if it proves slow — avoid premature infra.
-- **Persistence**: Prisma over TypeORM, for end-to-end type safety from schema to DTOs.
-  AI-derived fields are plain columns written only by the AI-integration path.
-- **Python service**: stateless, deterministic scoring — rules/heuristics over progress
-  velocity and historical date slippage, structured so a real model can replace the scoring
-  function without changing the API contract. Includes a graduated EOL penalty.
+- **One direction, one seam.** `parse` -> `validate` -> `Dataset` -> `repository` -> the
+  `Api*` shapes -> `adapters` -> `hydrate()` -> the HUD and the scene. Nothing skips a step,
+  and nothing downstream of `adapters` knows a file was involved.
+- **`current.ts` holds the tables, Zustand holds the VIEW.** They are two representations of
+  one thing, and putting both behind one subscription would leave every component choosing
+  which to read. The tables are the rows; the store is the view.
+- **`validate` refuses partial imports.** A workbook with two unresolvable references is one
+  whose author believes those rows exist; loading the other 98% presents a confidently wrong
+  airport. Errors name the sheet, the spreadsheet row number and the column.
+- **Writes are pure functions** — `mutate.ts` takes a `Dataset` and returns a new one, or
+  throws before anything has changed. `lib/api/mutations.ts` applies one, persists it, and
+  rebuilds the whole store rather than patching a row: readiness and velocity are derived, so
+  a local patch would leave the scene disagreeing with the tower.
+- **IndexedDB is the session, a workbook is the save.** `persist.ts` keeps the dataset across
+  reloads; it is per-browser and invisible, so "Download workbook" in the Data panel is the
+  real write half of the storage model. Every persistence call resolves rather than rejects —
+  a browser that refuses storage degrades to a memory-only session and never takes the
+  airport down.
+- **There is no polling, and nothing may reintroduce it.** Nothing outside this browser can
+  write the data, so every change arrives through the mutation that caused it and the scene
+  updates immediately. A refresh loop would only rebuild records nobody changed — and
+  restarting any effect that depends on a rebuilt object is a trap that cost this repo three
+  bugs (see Gotchas).
+- **The Control Tower derives its figures client-side** from the store
+  (`lib/hud/companyStats.ts` and in-component reducers). There is no analytics aggregate and
+  the workbook has no metrics sheets.
 
 ## Roadmap — shipped scope index
 
-**All phases 1–35 are complete.** The rules each phase established live in Architecture
-above, Day/night below, and Gotchas — those are the sections that change behaviour. This list
-exists so a phase reference in a commit message or a `/implement-phase` invocation resolves.
+**All 39 phases are complete.** The rules each phase established live in Architecture above,
+Day/night below, and Gotchas — those are the sections that change behaviour. This list exists
+only so a phase number in a commit message resolves to a subject; it carries no rule of its
+own.
 
-1. **App Foundation** — Zustand/TS models; the three sibling projects scaffolded.
-2. **3D Foundation** — client-only R3F `<Canvas>`, camera, lighting, placeholders.
-3. **Steps 1 & 2** — cinematic open, instanced crowd, Check-In panel.
-4. **Steps 3 & 4** — instanced fleet, project labels, camera lock, flight details.
-5. **Step 5** — exploded view: explode tween, tech-to-part labeling.
-6. **Steps 6 & 7** — departure board list, tower canvas↔dashboard crossfade.
-7. **Steps 8 & 9** — upgrade picker (session-only `uiOverlaySlice.queuedUpgrades`), data-driven taxi/takeoff speed, destination arrivals.
-8. **Backend & DB Integration** — real-domain Prisma schema, the four Nest modules, `npm run db:seed`, `lib/api/client.ts` + `adapters.ts` replacing deleted mock fixtures.
-9. **AI Integration** — FastAPI velocity/recommendation scoring, the 30-minute batch, `npm run ai:batch`.
-10. **Visual Polish** (scoped) — static geometry baked to Meshopt-compressed `.glb`; data-driven parts stay procedural on purpose. There is no 3D-art pipeline here: "final assets" means generated or downloaded, never authored.
-11. **Ops UI Reskin** — sampled tokens, Plus Jakarta Sans, `components/ui/ops/` primitives, 3D-anchored callouts. **Sentence case everywhere — keep `components/` free of `uppercase` and letter-spaced tracking on text.**
-12. **Viewer Controls & Day/Night** — the day/night rig, working zoom, HUD pruned to controls that do something.
-13. **Airport Master Plan** — the scene rebuilt at realistic scale (1 unit ≈ 9 m) around `airportLayout.ts`: zones with clearance rings, fleet-driven apron with index-based gate assignment, real runway/taxiway geometry, orbit controls, the check-in queue.
-14. **Performance** (tier half; see 25) — draw-call audit, LOD, low-tier fallback, quality tiers.
-15. **Colour & Legibility** — the `IDENTITY` family alongside `PALETTE`, green belt, stadium floodlights, a day rig rebalanced by cutting fill.
-16. **Living Airfield** — the departure as a `CurvePath` of straight legs and fillets with explicit Euler orientation, Ready/Review/Hold readiness obeyed physically, tower clearance (`uiOverlaySlice.towerClearances`, session-only), floodlights, approach strobes.
-17. **Intelligence Data Foundation** — `EmployeeSkill` (rated 1..5, replacing the free-text array), `Technology.eolDate`/`latestVersion`, the `Feature` catalog, the three API-side derivations, `/export/*.csv`, real `AnalyticsService` aggregates, and a 60 s refresh poll so a new DB row appears without a reload.
-18. **Intelligence HUD** — governance surfaced where decisions are made; `FeatureLibraryPanel`. **Dead code deleted**: `TopBar`, `AnalyticsDrawer`, `Drawer`, `StatusBadge`, `lib/hud/insights.ts` (a SECOND client-side derivation of project health — two implementations of one judgement drift).
-19. **Living Portfolio** — `journeyFraction()` as THE progress encoding, `SceneStep.Portfolio` as a real 10th mode, `portfolioLayout.ts`, `PortfolioFleet`, `PortfolioDestinations`.
-20. **Environment & Motion** — `ServiceVehicles`, `Clouds`, one framer-motion enter transition on the shared `Panel` shell (no exit half — a self-gating panel unmounts before `AnimatePresence` could see it).
-21. **Downloaded Scenery** (partial) — `dump-truck.glb`, `terminal-building.glb`; the generic pipeline (`normalize-model.mjs`, `measure-model.mjs`, `extract-model-region.mjs`) and runtime (`bakedGeometry.ts`, `instancedModel.ts`). Rejected: the "Airport" model (a flat painted apron, no buildings) and "RTS Airport" (welded, military sci-fi). Trees integrated then removed at the user's request; source kept at `scripts/source-models/maple-tree.glb`.
-22. **Terminal, Check-In & Employee Management** — the terminal made full size, check-in geometry derived from `TERMINAL_FOOTPRINT`, the crowd posed out of its A-pose, employee CRUD on the existing join (no migration), `seatCast` moved into `instancingSlice`. **Then simplified to gates on user direction**: a lane IS a gate, five doorways on the measured facade, people walk through the doors and rejoin from landside. `CheckInDesks.tsx` deleted.
-23. **The Board Is The Interface** — `DepartureBoardPanel` deleted; the physical board carries the data via `departureBoardFace.ts`, rows clickable, `resolveDepartureStart` making take-off depart from the GATE.
-24. **The Apron Is The Interface** — jet-bridge piers deleted (they read as shelves and departures taxied through them); `createApronMarkingTexture` paints the whole apron as ONE texture; stable gates via `createdAt` ordering; the padded "+" create gate; animated stand changes; `POST /projects` + `ProjectForm`; the assign-team flow. **Readiness policy change**: an empty team is a HOLD, never tower-clearable.
-25. **Cinematic Quality** — quality tiers; geometry 378,028 → 121,872 triangles (floodlight LOD proxies, `business-person-lod.glb`); bloom on three's own composer; real HDRI IBL composed WITH the authored Lightformers; per-role material response; shadow bias/normalBias derived per-frame; the fleet finally casts.
-26. **Environment: terrain, vegetation, boundary** — ground reaching 1250 units as ONE mesh, procedural `terrainTexture.ts` painted FROM the palette, `terrainSurface.ts`, instanced `Vegetation`, `PerimeterFence`. The survey grid deleted. New tier knobs
-    (`treeCount`, `shrubCount`, `fencePosts`) **thin** on a weak machine rather than vanishing —
-    a bare horizon reads as a bug.
-27. **Project Intelligence pivot** — `Project.projectType` + toolbar filter; **`src/projects/velocity.ts`**, fixing `velocityScore` having been `healthScore` under a second name (team, skills and experience had had ZERO effect on aircraft speed); readiness lost its three technology-lifecycle rules (a regression test guards this); `RefuelPanel` → `ProjectOptimizationPanel`; `lib/three/damp.ts`. Deleted `lib/hud/intelligence.ts` and every "at risk tech" visual — the lifecycle columns survive in the DB for analytics and CSV.
-28. **Ops Command Center + storytelling** — the step strip gone, replaced by `TopFilterBar`/`NavRail`/`RightPanel`/`FlightTimeline`/`CameraCluster`; one unified `portfolioFilter`; glass chrome; `TYPE_LIVERY`; labels standing by default under `labelBudget`; story mode; `statusHistory` finally rendered (Timeline tab); layout moved to match the plan drawing; `data-transitioning` settle hook.
-29. **Two runways, the client's airport, a recorded delivery** — the airfield turned 90°, `RUNWAY_1`/`RUNWAY_2` as two streams, `CLIENT_AIRPORT`, `getDeliveryRoute`, the delivery as an event, `DeliveryConfirmation` writing `Delivered` + `actualDeliveryDate` (refused below 100%), the tower's company-level counts, `CompanyStatsBoard`. Verification became real: `verify:routes`, `verify:e2e`, `_framing_search.ts`.
-30. **The client reception building** — sited so ONE straight road reaches runway 1, hardstanding of its own, a built-in-front-of-the-wall alcove, a plaque from `clientReceptionLines()`, a plain crossing where its two roads meet, `verify:reception`. (That crossing was a roundabout carrying `JunctionGateGuard`, a retired airframe as a gate guard; both were **removed at the user's request** — the junction is now ordinary taxiway, and the component is deleted.)
-31. **One project lifecycle** — `PATCH /projects/:id/progress` (the missing write path; deliberately writes NO history row), `deploymentEligibility` as the ONE completion gate with five consumers, `lib/hud/lifecycle.ts` as the single owner of "where is this project?" (nine stages, first-match-wins, TOTAL; **no `testing` stage and no stored "tested" flag** — the testing STATION is the Test flight action, which asks the server), the board's Status column carrying the lifecycle stage. Verified end to end against the real database.
-32. **A real control tower, and a crew that stays with the work** — downloaded `control-tower.glb` lit from its own cloned-material parts; `--no-join` for assets whose node names are load-bearing; the crew walk now ENDS at the aircraft of the project they are assigned to, one figure per ASSIGNMENT; 20 employees added, moving the portfolio 1 ready / 30 hold → 15 / 3 / 14. "Delivery health" removed from the HUD at the user's request (Phase 36 then removed the rule itself).
-33. **The Control Tower made readable** — three fixed bands plus a tabbed one, bigger type, one `.ops-glass` sheet, the clearance queue sorted by what the operator must DO. **Skill-gap reporting removed from the interface** at the user's request — the API is untouched and still derives and weighs it; `getReadiness` filters the phrasing out of reason strings at the accessor (six surfaces render them), falling back to `READINESS_SUMMARY` when that empties a list. `export/skill-gaps.csv` and its `app/api/export/[name]` allow-list entry stay, because Power BI reads them directly; `PROFICIENT_AT` stays because the Team and Technology tabs use it to say who is relevant to a stack. `StatGrid`/`StatTile` deleted.
-34. **The departure board scrolls** — the whole portfolio drawn once into a strip, windowed by `texture.offset.y`, three planes because the middle one moves; pauses on hover and selection; the camera re-aimed (the old offset was dodging a panel deleted in Phase 28).
-35. **The apron at work** — `CREW_WORK_POSTS` replacing an offset that put crew 8 units behind the tail; `CrewStation` carrying yaw and patrol amplitude; the arrival-gate float bug fixed; cabin cases deleted (staff, not travellers); crew with a post drawn first under `crowdMaxVisible`. Grass tufts removed at the user's request, along with `plantGrass`, `createGrassTexture`, the `grassTufts` knob and `terrainSurface.isGrassable`.
-36. **One continuous delivery journey (Scenario 1)** — the step-9 run extended past the client: four new instance states (`boarding`/`onward`/`finalApproach`/`atDestination`) and four lifecycle stages (`clientHandover`/`onwardFlight`/`finalApproach`/`atDestination`); `getOnwardRoute` + `destinationStandPose` + `CLIENT_BOARDING_SECONDS` in `departureLayout.ts`; the client party now walks out of the BUILDING and boards (scale-to-zero); `DeliveryDestination` (skyline shared via `destinationCity.ts`); `CLIENT_AIRPORT.turnPad`; `DeliveryRecorder` replacing `DeliveryConfirmation` — the DB write is automatic at final arrival, never during a story; `destinationArrivalCamera`; the take-off button's in-transit lock; the story's `handover`/`onward` beats. **Delivery health removed as a FUNCTION** at the user's direction: the `HOLD_HEALTH_THRESHOLD` rule is gone from `src/projects/readiness.ts` (a regression test guards it, like the tech-lifecycle rules before it), `healthScore` stays a column the AI batch writes and analytics read, the frontend's `HIDDEN_REASON` filter backstops the phrasing, and **Test flight is always enabled** (below 100% it is the only deployment action; Take off stays gated on 100% + readiness). Fixed en passant: `markFlightArrived` at the client aborted the live run (the `alreadyDelivered` flip), and `DashboardPanel` hand-listed the motion states instead of using `isMotionState`.
-
-37. **The aircraft actually flies, and the airport can fill the screen** — the straight-line
-    tow replaced by `getTaxiRoute` over the paved chain; `heroStand` as a departure origin so
-    Take off leaves the stand the aircraft is standing on, east along the pad's own arm;
-    `applyHeading` easing the heading and banking only in the air; `replayFlightId` letting a
-    delivered project be flown again on an explicit Take off (exempt from `deliveryCeiling`
-    and `deploymentEligibility`, both of which had made the finished journey unwatchable);
-    `lib/hud/fullscreen.ts` plus the `CameraCluster` toggle, with the shell on `h-dvh`.
-    Verified end to end: the replayed delivery runs
-    `parked -> taxiing -> airborne -> landing -> arrived -> boarding -> onward ->
-    finalApproach -> atDestination` where it previously did nothing at all.
-
-38. **Sunrise and sunset** — `SceneTheme` widened to a four-theme day cycle with two new
-    `ScenePalette` records; `fixtureGlow`, `sunOffset`, `environmentTint` and the three cloud
-    fields replacing the nine separately-derived `theme === 'night'` checks and
-    `ShadowFocus`'s hardcoded `SUN_OFFSET`; `ThemeDissolve` covering the swap;
-    `TopFilterBar`'s sun/moon toggle replaced by a four-way segmented control
-    (`data-theme-option`, replacing `data-theme-toggle`); light chrome shared by day and
-    sunrise, dark by night and sunset. Dead `gridOpacity` deleted. Day and night verified
-    pixel-unchanged (0.1% of the frame, all of it animated content).
+| # | Subject |
+|---|---|
+| 1–2 | App and 3D foundations: Zustand/TS models, client-only R3F canvas |
+| 3–7 | The ten camera modes built out, step by step: cinematic open and crowd, fleet and selection, exploded view, departure board and tower, upgrades and destination arrivals |
+| 8–9 | Data and scoring layers (originally a backend; superseded by 39) |
+| 10 | Visual polish — geometry baked to Meshopt-compressed `.glb`; data-driven parts stay procedural on purpose. **There is no 3D-art pipeline here**: "final assets" means generated or downloaded, never authored |
+| 11 | Ops UI reskin — `components/ui/ops/` primitives. **Sentence case everywhere**; keep `components/` free of `uppercase` and letter-spaced tracking on text |
+| 12 | Viewer controls and the day/night rig |
+| 13 | The airport master plan: the scene rebuilt at realistic scale (1 unit ≈ 9 m) around `airportLayout.ts` |
+| 14, 25 | Performance and cinematic quality: quality tiers, LOD, bloom on three's own composer, HDRI IBL |
+| 15 | Colour and legibility — the `IDENTITY` family alongside `PALETTE` |
+| 16 | Living airfield — the departure as a `CurvePath`, readiness obeyed physically, tower clearance |
+| 17–18 | Intelligence: rated `EmployeeSkill`, the feature catalog, the derivations, governance surfaced where decisions are made. **Dead code deleted**: `TopBar`, `AnalyticsDrawer`, `Drawer`, `StatusBadge`, `lib/hud/insights.ts` (a second derivation of project health — two implementations of one judgement drift) |
+| 19 | Living portfolio — `journeyFraction()` as THE progress encoding, `SceneStep.Portfolio` |
+| 20, 26 | Environment: clouds, terrain reaching 1250 units as one mesh, instanced vegetation, perimeter fence |
+| 21 | Downloaded scenery and the normalize/measure/extract pipeline |
+| 22 | Terminal and check-in at full size, employee CRUD; then **simplified to gates**: a lane IS a gate, people walk through the doors and rejoin from landside |
+| 23–24 | The board and the apron ARE the interface: rows clickable on the physical board, the padded "+" create gate, project creation and team assignment. **Readiness policy**: an empty team is a HOLD, never tower-clearable |
+| 27 | Project intelligence pivot — `projectType`; `velocityScore` had been `healthScore` under a second name; readiness lost its technology-lifecycle rules |
+| 28 | Ops command center: the step strip replaced by `TopFilterBar`/`NavRail`/`RightPanel`/`CameraCluster`, glass chrome, story mode, `statusHistory` finally rendered |
+| 29–30 | Two runways, the client's airport and reception, a recorded delivery |
+| 31 | One project lifecycle — the progress write path, `deploymentEligibility` as the ONE completion gate, `lib/hud/lifecycle.ts` as the single owner of "where is this project?" |
+| 32–35 | The tower made real and readable, the crew staying with their work, the board scrolling, the apron at work. **Skill-gap reporting removed from the interface** |
+| 36–37 | One continuous delivery journey through to the destination; the aircraft taxiing on paving, `replayFlightId`, fullscreen |
+| 38 | Sunrise and sunset — a four-theme day cycle, `fixtureGlow`/`sunOffset`/`environmentTint`, `ThemeDissolve` covering the swap |
+| 39 | Frontend-only: an uploaded workbook replaces the data layer. `lib/data/*` is the whole of it; `lib/api/adapters.ts` was not touched, which is why the HUD, the store and the 3D scene were not either. `ImportCard` puts import, replace and remove dataset on the front page |
 
 ## Time-of-day colour system
 
@@ -550,7 +562,7 @@ individually identifiable and the fleet as a whole say nothing, and it renumbere
 when a filter was clicked. Per-project identification lives on the gate numeral and the label
 card. Unclassified is deliberately **unpainted** — bare metal is the honest reading of "nobody
 has said what this is", and it makes the classification gap visible. `IDENTITY` keeps
-everything else: crew clothing, bay signage, roof trim, service vehicles.
+everything else: crew clothing, bay signage and roof trim.
 
 **Where the accent can and cannot go.** An `InstancedMesh` carries ONE per-instance colour
 attribute which MULTIPLIES the base colour; there is **no per-instance emissive**. So the
@@ -587,14 +599,18 @@ stay near-opaque on purpose: `--color-chrome-callout` and the modal scrims.
 
 ## Commands
 
-### company-airport (frontend)
-- `npm run dev` / `build` / `start`; `npm run lint` (no `--fix`); `npx tsc --noEmit`
+- `npm run dev` / `build` / `start`; `npm run lint` (no `--fix`); `npx tsc --noEmit`.
+  Nothing else has to be running.
+- `npm run verify:dataset` — parses `public/data/aerodrome-data-template.xlsx` through the
+  real parser, validator and repository, asserts the built shapes are self-consistent (every
+  project carries a readiness level, no derived number is NaN, an unstaffed project is always
+  held, the createdAt ordering is total), and round-trips them through `workbookOut` and back.
 - `npm run verify:focus` — click-to-focus geometry in plain node: bounds measurement (nested
   groups, invisible objects, an InstancedMesh whose matrices were written after a cached box)
   and camera framing (every kind inside the frame, the distance ladder monotonic, the aspect
   rule, agreement with the authored keyframes).
 - `npm run verify:lifecycle` — 2,880 cases sweeping status × completion × readiness ×
-  clearance × aircraft state: the stage function is TOTAL, the database beats every session
+  clearance × aircraft state: the stage function is TOTAL, the stored data beats every session
   fact, nothing claims to be moving without an aircraft moving it, and — load-bearing — the
   deployment GATE and the lifecycle LABEL agree on every parked, undelivered case.
 - `npm run verify:reception` — the reception's siting and its two roads: grid squareness, door
@@ -603,35 +619,35 @@ stay near-opaque on purpose: `--color-chrome-callout` and the modal scrims.
   ordering, ground contact, centreline adherence, touchdown on the client strip, runway
   separation, and every stand-to-stand taxi (endpoints, ground contact, turn rate, pacing).
   Milliseconds, where a screenshot of the same claim costs minutes.
-- `npm run verify:e2e` — the browser pass. Needs Postgres up, the backend on 3001 (started
-  FIRST) and `npm run dev` on 3000, plus a one-time `npx playwright install chromium`. Drives
-  the real app against the real database and writes eight screenshots to `verification-shots/`.
+- `npm run verify:e2e` — the browser pass. Needs `npm run dev` on 3000 and a one-time
+  `npx playwright install chromium`; it uploads the template workbook and then drives the
+  real app, writing screenshots to `verification-shots/`. Its check count varies with the
+  data — read the tail, do not assert a number.
+- `node scripts/verify/_import_drive.mjs` — the offline-first proof: first run empty, import,
+  the fleet arrives, a write lands and survives a reload, and **the page makes no network
+  requests for data at all**. Run it with nothing but `next dev` up.
+- `node scripts/verify/_dataset_cycle.mjs` — empty -> import -> remove -> empty, asserting
+  the flights and the crew are both zero at each end and that removal clears IndexedDB too.
+- `node scripts/build-workbook.mjs <csv-dir> <out.xlsx>` — a directory of per-entity CSVs into
+  one workbook — the path to take when you hold CSV extracts and want a single file.
+- `node scripts/verify/_shot_diff.mjs a.png b.png [threshold]` — what share of the frame two
+  screenshots differ by. A live 3D scene never diffs to zero (clouds drift, the crowd walks,
+  aircraft taxi); ~1% between frames a second apart is the documented baseline, so read a
+  few percent as CONTENT and tens of percent as LAYOUT.
 - `npm run models:generate` / `models:fetch` / `models:normalize` / `models:person` /
   `models:floodlight`; `node scripts/normalize-model.mjs` flags include `--strip-unlit`
   (drops `KHR_materials_unlit`), `--no-join` (keeps per-mesh node names), `--keep-mesh <regex>`
   (selects by name BEFORE `flatten()`/`join()`), `--force-opaque`, `--max-triangles`, `--error`.
 
-### company-airport-api (backend)
-- `docker compose up -d` — **must run first**; local Postgres on port **5433** (not the host's
-  own 5432). Prisma commands and `npm run start`/`start:dev` fail without it.
-- `npm run build` / `start` / `start:dev`; `npm test` / `test:e2e`; `npm run format`
-  (Prettier, `singleQuote`, `trailingComma: all`); `npm run lint` (`--fix`)
-- `./node_modules/.bin/prisma <command>` — no npm script wrapper.
-
-### company-airport-ai
-- `./.venv/bin/python -m uvicorn app.main:app --port 8000`
-- `./.venv/bin/python -m pytest -q`; `-m ruff check .` / `-m ruff format .`
-
 ### Repo tooling (`.claude/`)
-- `/verify-repo` — the cross-project build/lint/test pass (brings Postgres up first). Prefer
-  it over running the three projects' checks by hand. It proves the code COMPILES; it cannot
-  prove an aircraft reaches the client. `npm run verify:e2e` is the other half; neither
-  subsumes the other — run `/verify-repo` first, the driver second.
+- `/verify-repo` — the build/lint/test pass. It proves the code COMPILES; it cannot prove an
+  aircraft reaches the client. `npm run verify:e2e` is the other half; neither subsumes the
+  other — run `/verify-repo` first, the driver second.
 - `/implement-phase` — the roadmap-phase workflow.
 - `/website-cloner` — visual design cloning; its `scripts/` also hold `video-frames.mjs`,
   which frame-samples a video in headless Chromium (there is no ffmpeg here).
-- `.claude/settings.json` runs a `PostToolUse` hook that Prettier-formats any edited
-  `company-airport-api/src/**/*.ts`. Expect those files to change right after an edit.
+- `.claude/settings.json` carries a `PostToolUse` Prettier hook that targeted the deleted
+  backend's sources. It matches nothing now; delete it or repoint it at the frontend.
 
 ## Gotchas
 
@@ -873,13 +889,14 @@ a rendered frame or a live database. Grouped by where they bite.
   needs an ancestor `<Suspense fallback={null}>` inside the canvas tree. Give **decorative** assets
   their OWN boundary: adding a 1.4 MB truck to the shared one made the entire airport wait for it.
 - **An effect that retargets the camera must depend on the selected flight's ID, never on the
-  flight OBJECT — and must read the flights list via `getState()`.** `hydrate()` rebuilds those
-  records every 60 s, so an object dependency kills and restarts the GSAP timeline on every poll;
-  any transition slower than the interval then NEVER completes and every nav button stays
+  flight OBJECT — and must read the flights list via `getState()`.** `hydrate()` rebuilds every
+  record wholesale, so an object dependency kills and restarts the GSAP timeline on every write;
+  a transition slower than the writes then NEVER completes and every nav button stays
   `disabled`. It reads exactly like the GSAP `lagSmoothing` stall and is a different bug. This
   trap took **three** victims: the flights list, `selectedFlight`, and `ExplodedAircraft`'s tow
   effect (where each `refreshStore()` re-seeded the pose at the gate and restarted the tow).
-  Keep dep arrays to `[sceneStep, selectedFlightId, fleetSize]`.
+  Keep dep arrays to `[sceneStep, selectedFlightId, fleetSize]`. It was worse under the old
+  refresh loop, which is gone — but a write still rebuilds the records, so the rule stands.
 - **GSAP timelines must be killed in the same `useEffect` that creates them**, with late callbacks
   guarded by a captured transition id, or rapid step-skipping applies a stale tween.
 - **Per-frame easing constants are frame-rate bugs.** `value += (target - value) * 0.08` is a rate
@@ -1100,7 +1117,7 @@ a rendered frame or a live database. Grouped by where they bite.
   `signFace.ts`, `companyStatsFace.ts`). Follow their conventions: draw with `sans-serif` rather
   than the HUD webfont (a face that loads after the draw leaves the texture in the fallback with
   nothing to trigger a redraw), memoize on a signature of what it SHOWS rather than the data
-  object's identity (the 60 s poll rebuilds that record wholesale), and dispose the old texture —
+  object's identity (a write rebuilds that record wholesale), and dispose the old texture —
   ones we create are ours, `useGLTF` originals are shared.
 - **A canvas-texture plane's proportions must be DERIVED from the canvas.** The board's canvas
   height is a function of its row-slot count, so a plane sized from a constant aspect stretches
@@ -1162,84 +1179,83 @@ a rendered frame or a live database. Grouped by where they bite.
   a minimal `<EffectComposer><Bloom/></EffectComposer>`. That package pairing must not come back;
   use three's own composer (see Architecture).
 
-### Backend, Prisma and the environment
+### The data layer, the workbook and the environment
 
-- **Prisma 7 config is deliberate, not a mistake** — don't "simplify" it to Prisma 6 defaults.
-  No `url` in the `datasource` block (it lives in `prisma.config.ts`'s `DATABASE_URL`);
-  `moduleFormat = "cjs"`; output to `src/generated/prisma`; `PrismaService` constructs
-  `PrismaClient` with a `@prisma/adapter-pg` driver adapter. These work around real breaking changes.
-- **`prisma migrate dev` fails outright here** ("environment is non-interactive", no TTY) — even
-  `--create-only` errors if the diff has any destructive-change warning. The working recipe is
-  `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script >
-  prisma/migrations/<name>/migration.sql`, then `prisma migrate deploy`. **The flags changed in
-  Prisma 7**: `--from-url` was REMOVED and `--to-schema-datamodel` is now `--to-schema`; the old
-  ones fail with a usage dump, and redirecting that to the migration file yields a **zero-byte
-  migration** that `migrate deploy` happily "applies". For a full schema replacement on the local
-  disposable DB, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` first.
-- **`prisma migrate diff` writes the @map'd DATABASE values into the SQL while the generated
-  client returns the MEMBER name.** `ClientProject @map("Client Project")` means backfill SQL uses
-  `'Client Project'` and `GET /projects` returns `"ClientProject"`. Both are right and look wrong
-  side by side; the adapter relabels, as it already does for `DataAi` and `aiMl`.
-- **`@map(...)` on an enum value only renames its *database* representation** — the JSON string
-  the API returns is always the schema member name. Any consumer needing the display string
-  (`lib/api/adapters.ts` is canonical) must relabel `DataAi`, `aiMl` and `NeedsUpgrade` explicitly.
-- **`.env` is only read by `prisma.config.ts`**, so anything touching `PrismaService`/`PrismaClient`
-  outside Nest's bootstrap needs `import 'dotenv/config'` as its **first** line — otherwise it
-  fails with a misleading `SASL: ... client password must be a string` rather than a clear
-  "DATABASE_URL is undefined". `src/main.ts` and `src/seed/seed.ts` both have it.
-- **`tsconfig.build.json` excludes `prisma.config.ts`** — without it tsc's inferred rootDir spans
-  the project root and `dist/main.js` lands at `dist/src/main.js`, breaking `start:prod`.
-- **The Prisma 7 generated client is `.ts` source whose relative imports already use `.js`
-  extensions** (`nodenext` convention), which only resolves when the whole tree is compiled by
-  tsc. Never run a script importing it through `ts-node --transpile-only` — it throws
-  `Cannot find module './internal/class.js'`. Put one-off scripts under `src/` so `nest build`
-  compiles them, and run the `dist/` output with plain `node`.
-- **Whenever `Project.status` changes, the same request must insert a `ProjectStatusHistory`
-  row.** Prisma cannot enforce it, so a write path that updates `status` without history is a bug,
-  not a shortcut. (`AiBatchService` is exempt — it only ever writes `healthScore`/
-  `predictedDeliveryDate`. `PATCH /progress` deliberately writes no row: the invariant binds
-  STATUS writes, and a row there would fill the timeline with entries saying nothing changed.)
-- **`Employee.email`, `Project.code` and `Feature.slug` are `@unique` across ALL rows including
-  soft-deleted ones**, with no soft-delete-aware partial index. So `EmployeesService.create`
-  **resurrects** a soft-deleted row (clears `deletedAt`, applies the new values, keeps the id)
-  rather than failing on a constraint the user cannot see; and server-side code generation dedupes
-  against the **full** table — filtering deleted rows out of the collision query 500s on a P2002.
-  Any future soft-deletable entity with a natural key needs the same decision made explicitly.
+- **A fire-and-forget persistence write is a DATA-LOSS bug now, not an optimisation.**
+  `setDataset` fired `saveStoredDataset` without awaiting it, so a mutation resolved before
+  its data was durable — and IndexedDB work queues behind whatever the main thread is doing,
+  which right after a write is rebuilding the store and re-rendering the whole HUD. A reload
+  in the second or two after an edit aborted the transaction and the edit was gone, with
+  nothing logged anywhere. Every write path awaits the save. The file is the database; a
+  resolved `await updateProjectProgress(...)` has to mean saved.
+- **A timestamp with no zone is read as UTC, which is NOT what JavaScript does.**
+  `new Date('2026-08-22 19:37:21')` parses in the reader's local time, and `COPY ... TO CSV`
+  a database CSV export writes exactly that shape. Left alone it shifted the whole status history
+  by the local offset (5.5 h here) and dragged every schedule-derived velocity score with it —
+  the numbers were all plausible. `toDate` in `validate.ts` appends the `Z`. A bare
+  `YYYY-MM-DD` needs no help; the spec already reads those as UTC. The property that matters
+  is that one workbook describes the same instants in Mumbai and in London.
+- **SheetJS applies its own codepage to a BUFFER.** `XLSX.read(readFileSync(f))` turned
+  "Tomás" into "TomÃ¡s" — no error, correct row count, and the only symptom is a mangled name
+  in the crew list. Decode to a UTF-8 string first and pass `type: 'string'`.
+- **Booleans arrive as `t`/`f` from a database CSV export**, which is a first-class input
+  here. The parser accepts `true/t/yes/y/1` and `false/f/no/n/0`; rejecting `t` failed on the
+  most obvious file anyone could bring.
+- **A derived value the HUD does not render can still be load-bearing for an export.**
+  `skillGap` is not on `ApiProject` because skill-gap reporting was removed from the
+  interface, but `export/skill-gaps.csv` still reports it. It is carried on
+  `ApiProjectWithGap` from the one `deriveSkillGap` call rather than re-derived in
+  `exports.ts` — two implementations of one decision is how they drift.
+- **Deleting `app/api/**` leaves stale generated route types behind.** `npx tsc --noEmit`
+  fails with ten `Cannot find module '../../../app/api/.../route.js'` from
+  `.next/dev/types/validator.ts` — nothing to do with your code. `rm -rf .next` (with no dev
+  server running) and rebuild. Relatedly, `LayoutProps` is generated too, so a bare
+  `tsc --noEmit` against a cleaned `.next` reports it missing until one `next build` has run.
+
+- **The stored enum vocabulary is the MEMBER name; the display string is a relabel** (see
+  Data model). `lib/api/adapters.ts` is the canonical relabel out, `lib/api/mutations.ts`
+  relabels back for writes — a write that posts the display string is rejected.
+- **Whenever a project's `status` changes, the same write must append a
+  `projectStatusHistory` row.** Nothing enforces it automatically, so a write path in
+  `lib/data/mutate.ts` that updates `status` without history is a bug, not
+  a shortcut. `updateProjectProgress` and `replaceProjectTechnology` deliberately write no
+  row: the invariant binds STATUS writes, and an entry there would fill the timeline with
+  rows saying nothing changed.
+- **`email`, `code` and `slug` are unique across ALL rows including soft-deleted ones.** So
+  `createEmployee` **resurrects** a soft-deleted row (clears `deletedAt`, applies the new
+  values, keeps the id) rather than failing on a collision the user cannot see or undo; and
+  `generateProjectCode`/`dedupeFeatureSlug` scan the **full** table, because a deleted project
+  still owns its code and reissuing it collides on the next import. Any future soft-deletable
+  entity with a natural key needs the same decision made explicitly.
 - **A soft-deleted employee stays on every project crew unless the JOIN filters for it.**
-  `ProjectEmployee` rows survive on purpose, so `where: { unassignedAt: null }` alone kept departed
-  people staffing projects — and team size, skills and experience feed readiness, velocity and
-  skill gap, so a project read fully crewed and flyable with nobody on it. Add
-  `employee: { deletedAt: null }`. **Any read that joins through a soft-deletable entity needs it.**
+  `projectEmployees` rows survive on purpose, so filtering on `unassignedAt === null` alone
+  kept departed people staffing projects — and team size, skills and experience feed
+  readiness, velocity and skill gap, so a project read fully crewed and flyable with nobody on
+  it. `crewOf()` in `repository.ts` checks BOTH. **Any read that joins through a
+  soft-deletable entity needs it.**
 - **An unstaffed project derives readiness `ready` unless the empty team is an explicit rule** —
   `deriveSkillGap` short-circuits to `none` when there are no required skills, so a techless,
   teamless project sailed through every gate. The empty-team HOLD is a deliberate policy amendment
   and is what makes "assign employees → project becomes flyable" a mechanism instead of copy.
   Never make it tower-clearable.
-- **A create DTO and an update DTO disagree about `null` unless you make them agree.** The roster
-  form sends `projectId: null` for "Unassigned"; the update guard accepted null and the create
-  guard did not, so adding an employee *without* a project 400'd while *with* one worked — which
-  is why it survived three passes of manual testing. Spell out absent / value / explicitly-empty
-  in both guards.
+- **`projectId` on an employee write is TRI-STATE and both paths must agree.** Absent leaves
+  staffing alone, a string re-staffs, an explicit `null` unassigns — the roster form sends null
+  for "Unassigned". The old create and update guards disagreed about null, so adding an
+  employee *without* a project failed while *with* one worked, which is why it survived three
+  passes of manual testing. `createEmployee`/`updateEmployee` in `mutate.ts` spell all three
+  out.
 - **`velocityScore` was `healthScore` under a second name**, round-tripping through two files
   (`adapters.ts` read `velocityScore: api.healthScore`; the batch wrote
   `healthScore: prediction.velocityScore`). Everything typechecked, every panel showed a plausible
   number, and the product's central promise was quietly false for the life of the feature. When a
   field is renamed as it crosses a layer boundary, check whether the rename describes a real second
-  quantity or invents one.
-- **Derivations must clamp defensively and never propagate `NaN` into a 3D transform** —
-  `healthScore`/`predictedDeliveryDate` are nullable until the first AI batch completes.
-- **`company-airport-api/.env` sets `PORT=3001`** and `main.ts` imports `dotenv/config` on line 1,
-  so the backend binds 3001 regardless of launch order; `company-airport/.env.local`'s
-  `API_BASE_URL=http://localhost:3001` is the other half. Without it Nest takes 3000, collides with
-  `next dev`, which lands on 3001, and the frontend's server-side `fetch()` loops back onto
-  **itself** — reading exactly like a backend bug: `responded 404` from `fetchJson` with
-  `GET /technologies 404` in the *Next* log. Diagnose with `ss -ltnp | grep -E ':3000|:3001'`,
-  `kill -9` the real PID (detached `next-server` children often survive a plain kill), and start
-  the backend first.
-- **Do not run `nest build` while `nest start --watch` is running** — the build rewrites `dist/`
-  under the watcher, which dies with a `requireStack` error and the port goes quiet. Also,
-  `--watch` can leave two instances racing a port after rapid saves (`successfully started`
-  immediately followed by `EADDRINUSE`); don't assume the survivor runs your latest edit.
+  quantity or invents one. The two survive as separate things: `derive/aiScoring.ts` produces
+  DELIVERY HEALTH, `derive/velocity.ts` produces EXECUTION VELOCITY, and velocity is what
+  drives an aircraft's speed while completion drives its position.
+- **Derivations must clamp defensively and never propagate `NaN` into a 3D transform.** The
+  inputs are now a spreadsheet somebody maintains by hand, which is a weaker guarantee than a
+  typed column, not a stronger one — `verify:dataset` asserts no derived number is NaN across
+  the whole portfolio.
 - **Do not run `npm run build` while `next dev` is serving** — the production build rewrites
   `.next` under the dev server, which then answers its own chunk requests with **500 and an empty
   body**. The page still returns 200 and the HUD still renders; the only visible difference is that
@@ -1258,9 +1274,6 @@ a rendered frame or a live database. Grouped by where they bite.
   submodule". Fixing it (`git rm --cached` + re-add, or re-register as a real submodule) is a
   repo-structure decision — do not do it silently as part of another task. The nested
   `company-airport/CLAUDE.md` and `AGENTS.md` are auto-regenerated by Next.js tooling; leave them.
-- **`company-airport-ai/.venv` was created with
-  `python3 -m venv --system-site-packages --without-pip .venv`** because ensurepip is not installed
-  and there is no sudo. A plain `python3 -m venv` fails the same way; reuse the workaround.
 - `company-airport/app/(experience)/` is a route group (maps to `/`); the root `app/page.tsx` was
   deliberately deleted in favour of it.
 - **A future CI check should assert every `part_*` GLTF node has the required `extras`**
@@ -1273,6 +1286,29 @@ a rendered frame or a live database. Grouped by where they bite.
 
 ### Headless verification and dev-server operations
 
+- **`data-data-status` on the root shell is the emptiness probe, not a panel.** It used to
+  be readable from the centred empty-state card, which was removed at the user's request —
+  and a state fact should never have depended on one piece of chrome still existing. Same
+  reasoning that made `data-transitioning` a root attribute instead of `[data-step-index]`.
+- **`\b` does not sit between `projects` and `0`.** A chip reading "All projects 37" renders
+  as `All projects37` once whitespace is collapsed, so `/\b0$/` fails on a chip that really
+  does say zero and the driver reports a bug in the product that is a bug in the regex.
+
+- **A driver that picks a row blindly will eventually pick the wrong KIND of row.** The
+  tower's clearance queue is ranked by what the operator must do, so its first row is often a
+  DELIVERED project — whose completion is settled, so the overview panel correctly hides the
+  progress control and the driver times out waiting for an input that is right not to be
+  there. `_import_drive.mjs` reads the workbook in node first and picks the first queue row
+  that is still in flight. Read a timeout on a control as "wrong subject", not "broken HUD".
+- **A verification diff between two shapes must be one-directional when one is a subset.**
+  `verify:dataset` walks the keys the local layer produces, not the union. A reference shape
+  carrying more than the app consumes — an id, an email and two timestamps on a
+  `projectManager` that `ApiProject` declares as `{ name }` — must not force dead weight into
+  the browser to make a check go green. A field the local layer DROPS is still caught: it
+  compares as `undefined` against a real value.
+- **`.includes('0 records')` matches "80 records".** A substring assertion over rendered text
+  passes and fails for reasons that have nothing to do with the product. Parse the number.
+
 - **Verify scene changes by SCREENSHOT, not by reasoning about the code.** Every significant bug
   in Phase 13 — a culled fleet, half an aeroplane, unlit black silhouettes, a camera framing the
   back of a hangar — typechecked, linted, threw nothing, and was visible only in a rendered frame.
@@ -1283,17 +1319,20 @@ a rendered frame or a live database. Grouped by where they bite.
   `scripts/verify` because those files import with explicit `.ts` extensions.
 - **The headless settle probe is `[data-transitioning]` on the root shell.** Wait for it to
   APPEAR (the opening cinematic starting) and then to disappear — a check run immediately after
-  `goto` passes spuriously. Current hooks: `data-portfolio-filter`, `data-rail-item`,
-  `data-panel-tab`, `data-timeline-flight`, `data-project-panel` / `data-board-project-panel`,
-  `data-camera`, `data-takeoff`, `data-takeoff-blocked`, `data-play-story`, `data-story-beat` /
-  `-skip` / `-exit` / `-shield`, `data-assign-employee` / `data-assign-confirm`,
-  `data-departure-state`, `data-flight-status`, `data-progress-pct`, `data-progress-input` /
-  `data-set-progress`, `data-test-flight` / `data-test-flight-result`, `data-delivery-banner` /
-  `data-confirm-delivery`, `data-lifecycle-stage`, `data-tower-stat` / `-value` /
-  `="lifecycle-*"`, `data-tower-tab`, `data-tower-project`, `data-unstaffed-project`,
-  `data-clearance-banner`, `data-assignment-required`.
-  **`data-departure-state` is what makes an arrival checkable at all** — departure progress never
-  enters the store, so before it a driver could only guess a number of seconds.
+  `goto` passes spuriously.
+
+  **Do not keep an inventory of hooks here — `grep -rho 'data-[a-z-]*' components/ | sort -u`
+  is the list, and it is never stale.** A hand-maintained copy drifted to about 40% accuracy,
+  and two of its entries named hooks that no longer existed: a driver written from it against
+  the delivery flow read `null` and reported a product bug that was not there.
+
+  Four hooks carry a rule rather than just a name, and those rules live here:
+  `data-transitioning` (the settle probe above); **`data-departure-state`**, which is what
+  makes an arrival checkable at all, since departure progress never enters the store and a
+  driver could otherwise only guess a number of seconds; **`data-data-status`** on the root
+  shell, which says whether a dataset is loaded; and **`data-tower-readiness`** on the
+  clearance-queue rows, which is the only way a driver can pick a project that is allowed to
+  fly.
 - **Verify HUD changes without waiting for the camera.** Panels render off `sceneStep`, which
   `goToStep` sets synchronously; only the tween is slow. Wait for the opening cinematic ONCE (it is
   unavoidable — nav is `disabled` while it runs and a click on a disabled button is silently
@@ -1305,7 +1344,7 @@ a rendered frame or a live database. Grouped by where they bite.
   `mouse.down()` and `mouse.up()` at the SAME point so `PanControls`' drag threshold is never
   crossed. Do not hand-compute the row's screen position from the keyframe.
 - **A headless check that reads the DOM once, straight after a write, races the React commit.**
-  The write goes to the API and returns through `refreshStore()`, so the DOM is eventually
+  The write lands, then `refreshStore()` rebuilds and React commits, so the DOM is eventually
   consistent: poll for the expected value with a timeout. The tell is a failure whose own detail
   string contradicts it.
 - **A story beat with no camera move is nearly invisible to a polling driver.** `goToStep`
@@ -1355,8 +1394,9 @@ a rendered frame or a live database. Grouped by where they bite.
 
 - Commit messages reference the Roadmap phase they implement, e.g. "Phase 3: airport-open
   sequence + terminal crowd instancing".
-- Verify scene changes by screenshot; verify geometry claims in node; verify data claims against
-  the live database. `/verify-repo` proves the code compiles and nothing more.
+- Verify scene changes by screenshot; verify geometry claims in node; verify data claims with
+  `npm run verify:dataset` against the loaded workbook. `/verify-repo` proves the code
+  compiles and nothing more.
 - When a phase's scope changes or completes, update the Roadmap index above — there is no separate
   architecture doc to keep in sync. Add new gotchas to the matching subsection rather than to the
   end, and keep entries to the rule plus the minimum detail that identifies it.
