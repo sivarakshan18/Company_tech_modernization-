@@ -28,7 +28,9 @@ describe('deriveReadiness', () => {
 
     expect(readiness.level).toBe('hold');
     expect(readiness.clearable).toBe(false);
-    expect(readiness.reasons).toContain('No crew assigned — assignment required');
+    expect(readiness.reasons).toContain(
+      'No crew assigned — assignment required',
+    );
   });
 
   it('derives ready for a staffed, healthy project whose team covers the stack', () => {
@@ -55,10 +57,16 @@ describe('deriveReadiness', () => {
 
     expect(readiness.level).toBe('hold');
     expect(readiness.reasons).toContain('Delivery is delayed');
-    expect(readiness.reasons).not.toContain('No crew assigned — assignment required');
+    expect(readiness.reasons).not.toContain(
+      'No crew assigned — assignment required',
+    );
   });
 
-  it('holds on delivery health below the floor', () => {
+  it('never grounds on delivery health, however low — the rule was removed', () => {
+    // REGRESSION GUARD, the same shape as the technology-lifecycle one below. healthScore
+    // used to hold a project below a 0.45 floor with a "Delivery health N%" reason; the
+    // user removed the function outright. The column survives for analytics, but a low
+    // score must neither ground a project nor surface in any reason string.
     const readiness = deriveReadiness({
       status: 'OnTrack',
       completionPct: 50,
@@ -67,13 +75,13 @@ describe('deriveReadiness', () => {
       skillGap: noGap,
     });
 
-    expect(readiness.level).toBe('hold');
-    expect(readiness.clearable).toBe(false);
+    expect(readiness.level).toBe('ready');
+    expect(readiness.reasons.join(' ')).not.toMatch(/delivery health/i);
   });
 
-  it('treats a missing health score as neutral, never as a hold', () => {
-    // healthScore is nullable until the first AI batch runs. A project must not be
-    // grounded by a job that has not executed yet.
+  it('treats a missing health score as neutral', () => {
+    // healthScore is nullable until the first AI batch runs, and (since the rule's
+    // removal) unread either way — a null must never change the answer.
     const readiness = deriveReadiness({
       status: 'OnTrack',
       completionPct: 30,
@@ -113,6 +121,8 @@ describe('deriveReadiness', () => {
     });
 
     expect(readiness.level).toBe('ready');
-    expect(readiness.reasons.join(' ')).not.toMatch(/end.of.life|deprecated|upgrade/i);
+    expect(readiness.reasons.join(' ')).not.toMatch(
+      /end.of.life|deprecated|upgrade/i,
+    );
   });
 });

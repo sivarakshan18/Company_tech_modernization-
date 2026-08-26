@@ -258,6 +258,26 @@ let ProjectsService = class ProjectsService {
                 },
             }),
         ]);
+        return this.enriched(project.id);
+    }
+    async updateProgress(id, dto) {
+        const existing = await this.prisma.project.findFirst({
+            where: { id, deletedAt: null },
+        });
+        if (!existing) {
+            throw new common_1.NotFoundException(`Project "${id}" not found`);
+        }
+        if (existing.status === 'Delivered') {
+            throw new common_1.BadRequestException(`Project "${id}" has been delivered — its completion is settled.`);
+        }
+        await this.prisma.project.update({
+            where: { id },
+            data: { completionPct: dto.completionPct },
+        });
+        return this.enriched(id);
+    }
+    async enriched(id) {
+        const [project] = await this.findAll().then((projects) => projects.filter((entry) => entry.id === id));
         return project;
     }
     async replaceTechnology(id, dto) {

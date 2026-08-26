@@ -113,7 +113,8 @@ function experienceComponent(input) {
     let relevantYears = 0;
     let relevantPeople = 0;
     for (const member of input.team) {
-        const holdsRelevant = member.skills.some((skill) => required.has(normalize(skill.name)) && skill.proficiency >= skill_gap_1.PROFICIENT_AT);
+        const holdsRelevant = member.skills.some((skill) => required.has(normalize(skill.name)) &&
+            skill.proficiency >= skill_gap_1.PROFICIENT_AT);
         if (holdsRelevant) {
             relevantPeople += 1;
             relevantYears += member.experienceYears;
@@ -166,11 +167,18 @@ function deriveVelocity(input, now = new Date()) {
     const declaredWeight = components.reduce((sum, c) => sum + c.weight, 0);
     const score = totalWeight === 0
         ? 0
-        : available.reduce((sum, c) => sum + c.score * c.weight, 0) / totalWeight;
+        : available.reduce((sum, c) => sum + c.score * c.weight, 0) /
+            totalWeight;
     const concerns = available
         .filter((c) => c.score < CONCERN_AT)
         .sort((a, b) => a.score - b.score);
-    const label = score >= 0.75 ? 'High' : score >= 0.5 ? 'Steady' : score >= 0.25 ? 'Slow' : 'Stalled';
+    const label = score >= 0.75
+        ? 'High'
+        : score >= 0.5
+            ? 'Steady'
+            : score >= 0.25
+                ? 'Slow'
+                : 'Stalled';
     return {
         score: Number(score.toFixed(3)),
         label,

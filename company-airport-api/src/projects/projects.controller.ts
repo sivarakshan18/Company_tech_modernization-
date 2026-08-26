@@ -10,6 +10,8 @@ import {
 
 import { isValidCreateProject } from './dto/create-project.dto';
 import type { CreateProjectDto } from './dto/create-project.dto';
+import { isValidProjectProgress } from './dto/update-project-progress.dto';
+import type { UpdateProjectProgressDto } from './dto/update-project-progress.dto';
 import { isValidProjectStatus } from './dto/update-project-status.dto';
 import type { UpdateProjectStatusDto } from './dto/update-project-status.dto';
 import { isValidReplaceTechnology } from './dto/replace-technology.dto';
@@ -53,6 +55,25 @@ export class ProjectsController {
       );
     }
     return this.projectsService.updateStatus(id, body);
+  }
+
+  /**
+   * Record work done — the only write path to `completionPct` after creation.
+   *
+   * Deliberately separate from the status route: completion is a measurement, status is a
+   * judgement, and only the latter carries an append-only history row.
+   */
+  @Patch(':id/progress')
+  updateProgress(
+    @Param('id') id: string,
+    @Body() body: UpdateProjectProgressDto,
+  ) {
+    if (!isValidProjectProgress(body)) {
+      throw new BadRequestException(
+        'body.completionPct must be a number between 0 and 100',
+      );
+    }
+    return this.projectsService.updateProgress(id, body);
   }
 
   /** Modernization action — swap a technology on this project for another. */

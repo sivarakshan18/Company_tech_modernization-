@@ -1,4 +1,8 @@
-import { Priority, ProjectStatus, ProjectType } from '../../generated/prisma/enums';
+import {
+  Priority,
+  ProjectStatus,
+  ProjectType,
+} from '../../generated/prisma/enums';
 
 /**
  * Manual runtime validation, matching the rest of src/projects/dto — this project

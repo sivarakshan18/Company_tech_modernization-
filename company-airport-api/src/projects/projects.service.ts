@@ -6,6 +6,7 @@ import {
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
+import { UpdateProjectProgressDto } from './dto/update-project-progress.dto';
 import { UpdateProjectStatusDto } from './dto/update-project-status.dto';
 import { ReplaceTechnologyDto } from './dto/replace-technology.dto';
 import { deriveSkillGap } from './skill-gap';
@@ -360,6 +361,52 @@ export class ProjectsService {
       }),
     ]);
 
+    // Return the ENRICHED row, as create() and replaceTechnology() already do. This route
+    // used to hand back the bare Prisma row — the one write in the module whose response
+    // shape disagreed with the rest, which is the kind of difference a caller only discovers
+    // by reading a `readiness` that is undefined.
+    return this.enriched(project.id);
+  }
+
+  /**
+   * Record work done on a project.
+   *
+   * Completion is a MEASUREMENT and status is a JUDGEMENT, which is why this is its own route
+   * and why it writes NO ProjectStatusHistory row: the append-only history exists to record
+   * status transitions, and inserting a row here would fill the project's timeline with
+   * entries that say nothing changed. (See CLAUDE.md's Gotchas — the invariant binds status
+   * writes, not every write.)
+   */
+  async updateProgress(id: string, dto: UpdateProjectProgressDto) {
+    const existing = await this.prisma.project.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Project "${id}" not found`);
+    }
+
+    // A delivered project's completion is settled. Letting it move would also un-anchor the
+    // Delivered guard above, which is the only thing standing between a 40% project and a
+    // delivery record.
+    if (existing.status === 'Delivered') {
+      throw new BadRequestException(
+        `Project "${id}" has been delivered — its completion is settled.`,
+      );
+    }
+
+    await this.prisma.project.update({
+      where: { id },
+      data: { completionPct: dto.completionPct },
+    });
+
+    return this.enriched(id);
+  }
+
+  /** One project, through the single derivation path, so no write invents its own shape. */
+  private async enriched(id: string) {
+    const [project] = await this.findAll().then((projects) =>
+      projects.filter((entry) => entry.id === id),
+    );
     return project;
   }
 

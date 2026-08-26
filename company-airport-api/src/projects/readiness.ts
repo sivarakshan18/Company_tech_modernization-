@@ -16,9 +16,14 @@
  * deleted — analytics and the CSV export still read them. They simply no longer decide
  * whether an aircraft may fly.
  *
- * Grounding policy: THREE conditions hold a project outright — delivery failure
- * (Delayed status or health below threshold), an empty team, and nothing else.
- * Everything else at most sends it to the tower for review.
+ * Grounding policy: TWO conditions hold a project outright — a Delayed delivery and an
+ * empty team, and nothing else. Everything else at most sends it to the tower for review.
+ *
+ * SECOND SCOPE CHANGE (after the technology-lifecycle rules): the DELIVERY HEALTH rule is
+ * gone, at the user's direction. `healthScore` used to ground a project below a 0.45
+ * floor and printed "Delivery health N%" as the hold reason; the AI batch still writes
+ * the column and analytics still read it, but it no longer decides whether an aircraft
+ * may fly and must not surface in any readiness reason string.
  */
 
 import type { SkillGapLevel } from './skill-gap';
@@ -33,29 +38,22 @@ export interface Readiness {
   clearable: boolean;
 }
 
-/** Below this, delivery health is bad enough that no clearance should be possible. */
-const HOLD_HEALTH_THRESHOLD = 0.45;
-
 interface ReadinessInput {
   status: string;
   completionPct: number;
-  /** AI-derived; nullable until the first batch run. */
+  /**
+   * AI-derived; nullable until the first batch run. Deliberately UNREAD here — the
+   * delivery-health rule was removed at the user's direction (see the header). The field
+   * stays on the input so every call site keeps compiling and the decision to ignore it
+   * is visible in one place rather than silently dropped from the shape.
+   */
   healthScore: number | null;
   /** Active (unassignedAt null) team members. Zero grounds the project — see below. */
   teamSize: number;
   skillGap: { level: SkillGapLevel; missing: { skill: string }[] };
 }
 
-/**
- * A missing health signal is neutral, never a hold — `healthScore` is nullable until the
- * first AI batch completes, and a project must not be grounded by an unrun job.
- */
-function healthOf(input: ReadinessInput): number {
-  return Number.isFinite(input.healthScore) ? (input.healthScore as number) : 1;
-}
-
 export function deriveReadiness(input: ReadinessInput): Readiness {
-  const health = healthOf(input);
   const holdReasons: string[] = [];
 
   // ── Hold: nobody may wave these through ──────────────────────────────
@@ -68,9 +66,6 @@ export function deriveReadiness(input: ReadinessInput): Readiness {
     holdReasons.push('No crew assigned — assignment required');
   }
   if (input.status === 'Delayed') holdReasons.push('Delivery is delayed');
-  if (health < HOLD_HEALTH_THRESHOLD) {
-    holdReasons.push(`Delivery health ${Math.round(health * 100)}%`);
-  }
   if (holdReasons.length > 0) {
     return { level: 'hold', reasons: holdReasons, clearable: false };
   }
@@ -95,7 +90,9 @@ export function deriveReadiness(input: ReadinessInput): Readiness {
 
   return {
     level: 'ready',
-    reasons: [`${Math.round(input.completionPct)}% complete, team covers the stack`],
+    reasons: [
+      `${Math.round(input.completionPct)}% complete, team covers the stack`,
+    ],
     clearable: false,
   };
 }

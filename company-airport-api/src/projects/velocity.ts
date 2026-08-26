@@ -26,11 +26,7 @@
 import { PROFICIENT_AT, type SkillGap } from './skill-gap';
 
 export type VelocityComponentKey =
-  | 'schedule'
-  | 'skillCoverage'
-  | 'teamSize'
-  | 'relevantExperience'
-  | 'status';
+  'schedule' | 'skillCoverage' | 'teamSize' | 'relevantExperience' | 'status';
 
 export interface VelocityComponent {
   key: VelocityComponentKey;
@@ -222,7 +218,9 @@ function experienceComponent(input: VelocityInput): VelocityComponent {
 
   for (const member of input.team) {
     const holdsRelevant = member.skills.some(
-      (skill) => required.has(normalize(skill.name)) && skill.proficiency >= PROFICIENT_AT,
+      (skill) =>
+        required.has(normalize(skill.name)) &&
+        skill.proficiency >= PROFICIENT_AT,
     );
     if (holdsRelevant) {
       relevantPeople += 1;
@@ -269,7 +267,10 @@ function statusComponent(input: VelocityInput): VelocityComponent {
   };
 }
 
-export function deriveVelocity(input: VelocityInput, now: Date = new Date()): Velocity {
+export function deriveVelocity(
+  input: VelocityInput,
+  now: Date = new Date(),
+): Velocity {
   const components = [
     scheduleComponent(input, now),
     skillComponent(input),
@@ -288,14 +289,21 @@ export function deriveVelocity(input: VelocityInput, now: Date = new Date()): Ve
   const score =
     totalWeight === 0
       ? 0
-      : available.reduce((sum, c) => sum + (c.score as number) * c.weight, 0) / totalWeight;
+      : available.reduce((sum, c) => sum + (c.score as number) * c.weight, 0) /
+        totalWeight;
 
   const concerns = available
     .filter((c) => (c.score as number) < CONCERN_AT)
     .sort((a, b) => (a.score as number) - (b.score as number));
 
   const label: Velocity['label'] =
-    score >= 0.75 ? 'High' : score >= 0.5 ? 'Steady' : score >= 0.25 ? 'Slow' : 'Stalled';
+    score >= 0.75
+      ? 'High'
+      : score >= 0.5
+        ? 'Steady'
+        : score >= 0.25
+          ? 'Slow'
+          : 'Stalled';
 
   return {
     score: Number(score.toFixed(3)),

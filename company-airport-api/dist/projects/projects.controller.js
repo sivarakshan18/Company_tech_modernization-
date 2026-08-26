@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProjectsController = void 0;
 const common_1 = require("@nestjs/common");
 const create_project_dto_1 = require("./dto/create-project.dto");
+const update_project_progress_dto_1 = require("./dto/update-project-progress.dto");
 const update_project_status_dto_1 = require("./dto/update-project-status.dto");
 const replace_technology_dto_1 = require("./dto/replace-technology.dto");
 const projects_service_1 = require("./projects.service");
@@ -40,6 +41,12 @@ let ProjectsController = class ProjectsController {
             throw new common_1.BadRequestException('body.status must be a valid ProjectStatus');
         }
         return this.projectsService.updateStatus(id, body);
+    }
+    updateProgress(id, body) {
+        if (!(0, update_project_progress_dto_1.isValidProjectProgress)(body)) {
+            throw new common_1.BadRequestException('body.completionPct must be a number between 0 and 100');
+        }
+        return this.projectsService.updateProgress(id, body);
     }
     replaceTechnology(id, body) {
         if (!(0, replace_technology_dto_1.isValidReplaceTechnology)(body)) {
@@ -77,6 +84,14 @@ __decorate([
     __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], ProjectsController.prototype, "updateStatus", null);
+__decorate([
+    (0, common_1.Patch)(':id/progress'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], ProjectsController.prototype, "updateProgress", null);
 __decorate([
     (0, common_1.Post)(':id/technologies'),
     __param(0, (0, common_1.Param)('id')),
