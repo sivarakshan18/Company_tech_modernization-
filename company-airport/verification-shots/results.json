@@ -1,0 +1,175 @@
+{
+  "ranAt": "2026-08-26T18:40:19.318Z",
+  "results": [
+    {
+      "label": "workbook readable",
+      "ok": true,
+      "detail": "37 projects"
+    },
+    {
+      "label": "opening cinematic settles",
+      "ok": true,
+      "detail": "15.1s"
+    },
+    {
+      "label": "the workbook imports",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "tower \"projects\" matches the workbook",
+      "ok": true,
+      "detail": "file=37 ui=37"
+    },
+    {
+      "label": "tower \"active\" matches the workbook",
+      "ok": true,
+      "detail": "file=27 ui=27"
+    },
+    {
+      "label": "tower \"deliveries\" matches the workbook",
+      "ok": true,
+      "detail": "file=8 ui=8"
+    },
+    {
+      "label": "tower \"crew\" matches the workbook",
+      "ok": true,
+      "detail": "file=28 ui=28"
+    },
+    {
+      "label": "tower \"teams\" matches the workbook",
+      "ok": true,
+      "detail": "file=15 ui=15"
+    },
+    {
+      "label": "tower \"technologies\" matches the workbook",
+      "ok": true,
+      "detail": "file=12 ui=12"
+    },
+    {
+      "label": "tower \"client\" matches the workbook",
+      "ok": true,
+      "detail": "file=22 ui=22"
+    },
+    {
+      "label": "tower \"product\" matches the workbook",
+      "ok": true,
+      "detail": "file=15 ui=15"
+    },
+    {
+      "label": "the tower lists every project",
+      "ok": true,
+      "detail": "cmta2d04j00005tnirh057pd3"
+    },
+    {
+      "label": "selecting a project opens its panel",
+      "ok": true,
+      "detail": "cmta2d04j00005tnirh057pd3"
+    },
+    {
+      "label": "panel progress equals the workbook",
+      "ok": true,
+      "detail": "file=100 ui=100"
+    },
+    {
+      "label": "a grounded project cannot be sent to take off",
+      "ok": true,
+      "detail": "disabled=true"
+    },
+    {
+      "label": "the grounded project explains itself",
+      "ok": true,
+      "detail": "banner=hold"
+    },
+    {
+      "label": "an unfinished project cannot deploy",
+      "ok": true,
+      "detail": "disabled=true"
+    },
+    {
+      "label": "progress is persisted",
+      "ok": true,
+      "detail": "100%"
+    },
+    {
+      "label": "and recording progress writes no status-history row",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "test flight returns a real verdict",
+      "ok": true,
+      "detail": "verdict=ready"
+    },
+    {
+      "label": "the aircraft taxis",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "the aircraft gets airborne",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "the aircraft reaches the client",
+      "ok": true,
+      "detail": "taxiing,airborne,landing,arrived,boarding,onward,finalApproach,delivered"
+    },
+    {
+      "label": "the client receives and boards",
+      "ok": true,
+      "detail": "taxiing,airborne,landing,arrived,boarding,onward,finalApproach,delivered"
+    },
+    {
+      "label": "the onward leg flies",
+      "ok": true,
+      "detail": "taxiing,airborne,landing,arrived,boarding,onward,finalApproach,delivered"
+    },
+    {
+      "label": "the journey ends at the destination",
+      "ok": true,
+      "detail": "taxiing,airborne,landing,arrived,boarding,onward,finalApproach,delivered"
+    },
+    {
+      "label": "take off is locked mid-run",
+      "ok": true,
+      "detail": "disabled=true"
+    },
+    {
+      "label": "the delivery is recorded automatically",
+      "ok": true,
+      "detail": "status=Delivered"
+    },
+    {
+      "label": "the delivery date is stamped",
+      "ok": true,
+      "detail": "2026-08-26T18:39:38.893Z"
+    },
+    {
+      "label": "a status-history row is written",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "the recorder toast confirms it",
+      "ok": true,
+      "detail": "toast=recorded"
+    },
+    {
+      "label": "the lifecycle chip reads delivered",
+      "ok": true,
+      "detail": "stage=delivered"
+    },
+    {
+      "label": "the tower lifecycle counts partition the portfolio",
+      "ok": true,
+      "detail": "37 = 37"
+    },
+    {
+      "label": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "name": "company-airport",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "models:generate": "node scripts/generate-glb-assets.mjs && node scripts/compress-glb-assets.mjs",
+    "models:fetch": "node scripts/fetch-sketchfab-model.mjs",
+    "models:normalize": "node scripts/normalize-aircraft-model.mjs && node scripts/compress-glb-assets.mjs",
+    "models:person": "node scripts/normalize-person-model.mjs && node scripts/compress-glb-assets.mjs",
+    "models:floodlight": "node scripts/normalize-stadium-light.mjs && node scripts/compress-glb-assets.mjs",
+    "verify:e2e": "node scripts/verify/e2e.mjs",
+    "verify:dataset": "node --experimental-strip-types --import ./scripts/verify/_resolve-hook.mjs scripts/verify/dataset.ts",
+    "verify:routes": "node --experimental-strip-types --import ./scripts/verify/_resolve-hook.mjs scripts/verify/routes.ts",
+    "verify:focus": "node --experimental-strip-types --import ./scripts/verify/_resolve-hook.mjs scripts/verify/focus.ts",
+    "verify:reception": "node --experimental-strip-types --import ./scripts/verify/_resolve-hook.mjs scripts/verify/reception.ts",
+    "verify:lifecycle": "node --experimental-strip-types --import ./scripts/verify/_resolve-hook.mjs scripts/verify/lifecycle.ts"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.8",
+    "@react-three/fiber": "^9.7.0",
+    "framer-motion": "^13.1.1",
+    "gsap": "^3.15.0",
+    "next": "16.3.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "^0.185.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.4.2",
+    "@gltf-transform/core": "^4.4.2",
+    "@gltf-transform/extensions": "^4.4.2",
+    "@gltf-transform/functions": "^4.4.2",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.185.4",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "playwright": "^1.62.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
