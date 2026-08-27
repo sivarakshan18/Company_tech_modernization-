@@ -171,6 +171,15 @@ dropped from the weighting, not scored zero). `aiScoring.ts` produces delivery h
 predicted delivery date the same way, at READ time, so a progress edit moves the date
 immediately.
 
+**`velocity.ts` is derived and NOT reported.** Execution velocity has no readout anywhere in
+the interface — the Overview's "Project health" card (its Velocity bar and the Risk row that
+sat beside it) and the Metrics tab's "Execution velocity" / "Why is this project slow?"
+blocks were all removed at the user's request, along with the Optimize button that opened
+them and the tower's avg-velocity footer. The derivation stays because it is load-bearing
+elsewhere: velocity sets an aircraft's SPEED along its route (completion sets its position),
+and `lib/hud/capability.ts` is now just `PROFICIENT_AT`. Do not reintroduce a velocity
+number, bar or label to a panel.
+
 ### State machine (10 camera modes)
 
 One Zustand `SceneStep` enum, a **finite state machine with non-linear jumps**, not a scroll
@@ -218,7 +227,7 @@ through an elevated overview via-point rather than N² bespoke paths.
 |---|---|---|
 | Top bar | `TopFilterBar` | Six single-active portfolio filter chips with live counts, Tour button, four-way time-of-day switch |
 | Left rail | `NavRail` (62px) | Six camera-mode destinations, New project, Features, Reports (real CSV via `app/api/export/[name]`), Settings (scene layers + `QualityControl`), Recenter |
-| Right panel | `RightPanel` (340px) | Open **iff a project is selected** — derived from `selectedFlightId`, never stored. Tabs from `components/hud/sections/*`: Overview, Team, Technology, Timeline, Metrics |
+| Right panel | `RightPanel` (340px) | Open **iff a project is selected** — derived from `selectedFlightId`, never stored. Tabs from `components/hud/sections/*`: Overview, Team, Technology, Timeline, Metrics (Delivery + Readiness only — velocity is gone from it) |
 | Top-right, under the bar | `ImportCard` | The front door: import a workbook, replace it, or **remove the dataset**. The rail's Data popover carries import and the exports, but the rail is where you go once you know the product, and the one thing a first visitor must do is give it data. Removal confirms first (the roster's two-click pattern, not `window.confirm`) because it deletes the browser's only copy. It shares the RIGHT PANEL's column, so it stands down whenever that panel owns the space (a project selected, the tower open, a story playing) — none of which is a moment for a file picker |
 | Bottom-right | `CameraCluster` | Airport clock, zoom, fullscreen, 3D/2D |
 
@@ -826,6 +835,11 @@ a rendered frame or a live database. Grouped by where they bite.
   the same trap: `[data-takeoff]` is on Overview, so a driver elsewhere reads `null`, which is
   neither "enabled" nor "disabled". Click `[data-panel-tab="overview"]` first. `ClearanceBanner`
   is scoped to the Optimization and TakeoffDestination modes and is genuinely absent elsewhere.
+- **`[data-open-optimize]` no longer exists** — the Optimize button went with the execution
+  velocity reporting it opened. **Test flight** (`[data-test-flight]`) is now the only panel
+  route into the Optimization mode, and it is what `verify:e2e` clicks to reach
+  `ClearanceBanner`. It is a heavier click than Optimize was: it refreshes the store and tows
+  the aircraft to the validation stand before the mode change.
 - **A row that is both a navigation target and a container for its own action needs the BUTTON
   on the name, not on the row.** A clickable `div` wrapping "Clear for takeoff" meant granting
   clearance also selected the project and left the tower. Making the name a real `<button>` fixes
