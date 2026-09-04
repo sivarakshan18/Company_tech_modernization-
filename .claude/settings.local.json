@@ -1,7 +1,1 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(./node_modules/.bin/prisma migrate *)"
-    ]
-  }
-}
+{}

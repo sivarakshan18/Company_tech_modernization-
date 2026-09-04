@@ -1,12 +1,27 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/finstein-emp/Documents/AERIS/.claude/hooks/guard-build.sh",
+            "timeout": 10,
+            "statusMessage": "Checking for a running dev server..."
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // empty' | { read -r f; case \"$f\" in *company-airport-api/src/*.ts) /home/finstein-emp/Documents/AERIS/company-airport-api/node_modules/.bin/prettier --write \"$f\" ;; esac; } 2>/dev/null || true"
+            "command": "/home/finstein-emp/Documents/AERIS/.claude/hooks/lint-edited.sh",
+            "timeout": 30,
+            "statusMessage": "Linting the edited file..."
           }
         ]
       }

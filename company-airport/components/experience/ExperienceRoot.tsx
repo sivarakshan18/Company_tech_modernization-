@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 
+import { AircraftAudio } from '@/components/experience/AircraftAudio';
 import { StoryDirector } from '@/components/experience/StoryDirector';
 import { CameraCluster } from '@/components/hud/CameraCluster';
 import { CheckInPanel } from '@/components/hud/CheckInPanel';
@@ -186,6 +187,7 @@ export function ExperienceRoot() {
 
       <ClearanceBanner />
       <DeliveryRecorder />
+      <AircraftAudio />
       <FeatureLibraryPanel />
       <ProjectForm />
       <ImportCard />
