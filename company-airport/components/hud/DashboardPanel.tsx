@@ -665,28 +665,7 @@ export function DashboardPanel() {
                 </div>
               </Card>
 
-              <Card
-                title="Feature reuse"
-                icon="board"
-                hint="Capabilities already built that a new project can start from."
-                action={<Chip color={PALETTE.emerald}>{readyForReuse} ready</Chip>}
-              >
-                <p className="text-[12.5px] text-text-secondary">
-                  {reusableFeatures.length} catalogued capabilities across the portfolio,{' '}
-                  {readyForReuse} of them ready to reuse as-is.
-                </p>
-                <OpsButton
-                  variant="outline"
-                  className="mt-2.5 w-full"
-                  onClick={() => {
-                    setFeatureLibraryOpen(true);
-                    goToStep(SceneStep.Optimization);
-                  }}
-                >
-                  <Icon name="layers" size={13} />
-                  Open feature hangar
-                </OpsButton>
-              </Card>
+
               </div>
             </div>
           )}

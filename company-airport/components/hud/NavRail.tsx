@@ -137,13 +137,7 @@ export function NavRail() {
           setRailPopover(null);
           setCreateProjectOpen(true);
         })}
-        {railButton('features', 'Features', 'grid', featureLibraryOpen, () => {
-          setRailPopover(null);
-          setFeatureLibraryOpen(!featureLibraryOpen);
-        })}
-        {railButton('reports', 'Data', 'download', railPopover === 'reports', () =>
-          setRailPopover(railPopover === 'reports' ? null : 'reports'),
-        )}
+
         {railButton('settings', 'Settings', 'settings', railPopover === 'settings', () =>
           setRailPopover(railPopover === 'settings' ? null : 'settings'),
         )}
